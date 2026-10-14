@@ -1,6 +1,6 @@
 # AI & automation stack (`ai-tools`): n8n, Ollama, Stirling-PDF
 
-> Compose project `~/docker/ai-tools` · network `server-net` · last verified 2026-10-03.
+> Compose project `~/docker/ai-tools` · network `server-net` · last verified 2026-10-13.
 > **In one line:** n8n runs automations, Ollama runs a local LLM on the GPU, and Stirling-PDF is a web PDF toolbox.
 
 ## Containers
@@ -14,6 +14,13 @@
 **Who can reach it:** tailnet (by domain name) and LAN (by port). Not the internet.
 
 ## n8n
+
+   - The rules are in the system message and the email in the user message.
+3. *Filter* passes anything marked useful or carrying one of those four categories.
+
+- **Editing it:** an n8n API key (Settings → n8n API) is in Vaultwarden, copied to a root-only file under `~/docker/management/secrets/`.
+- **Backups:** older workflow versions are saved as JSON in `config-backups/`.
+- **Testing:** the Gmail trigger can't be fired through the API. Test with a temporary copy whose first node is a webhook (same nodes and credentials), then delete it.
 
 **Gmail credential:** it broke around 2026-09-19 ("refresh token expired"), which is why notifications stopped. Reconnected 2026-09-26; n8n's calls to Ollama show up in its log again. If it breaks again after about a week, the Google Cloud OAuth app is still in *Testing* mode, which expires tokens every 7 days. Fix: OAuth consent screen → *Publish app*.
 
