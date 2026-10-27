@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart TB
-    HW["Physical server<br/>13 × 1 TB SSD · 3 × 1 TB HDD · RTX 2060 SUPER"]
+    HW["Physical server<br/>10 × 960 GB SAS SSD · 3 × 1 TB HDD · 256 GB M.2 boot SSD · RTX 2060 SUPER"]
     PVE["Proxmox VE 9.2<br/>ZFS: fastpool (SSD) · hddpool (HDD)"]
     VM["VM 100 'debian-docker'<br/>Debian 12 · 8 vCPU · 22 GB RAM · GPU passed through"]
     DK["Docker: 40 containers in 9 projects"]
@@ -24,7 +24,7 @@ One VM runs all the Docker containers, rather than one VM or LXC per service. Th
 | ZFS `hddpool` | HDD pool, **~1.76 TB usable** (checked 2026-09-26; the earlier 2.72 TB was not the usable size). **raidz1 of the 3 WD HDDs** `sdh`/`sdi`/`sdj` (survives 1 disk failure; members listed by `sdX` names, not stable IDs). Holds `vm-100-disk-0`, the VM's 1.5 TB data disk. Datasets `backups` and `media` exist but are empty |
 | Drives (host `lsblk` 2026-10-04, `zpool status` 2026-10-26) | 1 × 256 GB M.2 **SATA** SSD (the Proxmox system drive, confirmed by the owner; not NVMe, not in either pool), 10 × 960 GB SAS SSDs (Samsung PM863-class and SanDisk) forming fastpool, 3 × 1 TB WD HDDs forming hddpool |
 | M.2 SSD health | SMART passes, but 77 connection (CRC) errors; reseat planned |
-| HDD `sdj` health | SMART passes, but 2 pending sectors and 1 offline uncorrectable at 5202 h (2026-10-26); being watched ([incident](../runbooks/incident-log.md#2026-10-26--hdd-sdj-has-unreadable-sectors-)) |
+| HDD `sdj` health | SMART passes, but 2 pending sectors and 1 offline uncorrectable at 5202 h (2026-10-26); up from 1 on 10-11, so due for replacement ([incident](../runbooks/incident-log.md#2026-10-26--hdd-sdj-pending-sectors-rose-again-)) |
 | GPU | NVIDIA RTX 2060 SUPER 8 GB, PCIe passthrough to VM 100 (`vfio-pci` on the host) |
 | Metrics | `prometheus-node-exporter` (Debian package) on port 9100 since 2026-10-25: CPU temperatures, ZFS pool state, host disks and systemd units; scraped by Prometheus on the VM as job `pve-host` ([management](../services/management.md)) |
 | Backup jobs | VM 100 nightly at 05:00 to `hddpool-backups`, boot disk only (see [below](#vm-100-backup)). The photo-copy disk (`scsi2`) has *Backup* unchecked |
