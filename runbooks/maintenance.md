@@ -47,7 +47,6 @@ Don't reboot the host or the VM between 05:00 and ~08:00 without checking whethe
 
 Most things come back on their own (Docker containers, cloudflared, Tailscale, cron). Check these:
 
-1. **The Chrome/VNC desktop.** Start Xvfb and Chrome the way you normally do, then run `/usr/local/bin/vnc-tailscale.sh start`.
 2. **Check the containers.** Run `docker ps --format '{{.Names}} {{.Status}}' | grep -v Up`; it should print nothing.
 3. **Check the GPU.** `docker exec ollama ollama ps` should show the model on `100% GPU` after its first request. If Ollama or Jellyfin exited with `could not select device driver "nvidia"`, see [ai-tools → Ollama on the GPU](../services/ai-tools.md#ollama-on-the-gpu).
 
