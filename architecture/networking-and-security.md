@@ -42,7 +42,7 @@ flowchart LR
 How it is wired:
 
 - nginx runs in its own bridge (`reverse-proxy_default`) and reaches every upstream **through the host**. `host.docker.internal` is mapped to the host gateway in the compose file (`extra_hosts: host-gateway`). The `n8n` vhost uses the literal `docker0` address `172.17.0.1`, which works because the host owns that address even while `docker0` has no attached containers. Change it to `host.docker.internal` for consistency.
-- Consequence: every upstream must be **published on the host**, so it is also reachable directly from the LAN and tailnet on its own port and bypasses nginx (see §5). The first inspection's design had upstreams bound to `127.0.0.1`. That property is gone for n8n (now `0.0.0.0:5678`) and never held for the others.
+- Consequence: every upstream must be **published on the host**. Published on `0.0.0.0` it is also reachable directly from the LAN and tailnet on its own port, bypassing nginx (see §5). To keep an nginx-fronted app off the LAN, publish it on `172.17.0.1` (the `docker0` address nginx uses), not `127.0.0.1`, which nginx can't reach: n8n (`172.17.0.1:5678`, since 2026-11-03) and a private app (`172.17.0.1:8790`) do this.
 - The Supabase vhost now routes everything to Kong. Studio stays bound to `127.0.0.1:3002` and is no longer publicly routed; reach it over SSH port-forward or Tailscale.
 - The host-native nginx package is still installed but `inactive` and `disabled`. Remove it, or leave it disabled so it never races the container for :80/:443.
 - `nginx -t` inside the container passes.
@@ -179,7 +179,7 @@ Host nginx no longer listens; :80/:443 belong to the `nginx-proxy` container (be
 | 5000 | 5000 | `0.0.0.0` | kavita | media | Book/comic reader |
 | 5299 | 5299 | `0.0.0.0` | lazylibrarian | media | Book automation |
 | 5432 | 5432 | `0.0.0.0` | supabase-pooler | supabase | Postgres session mode (Supavisor) |
-| 5678 | 5678 | **`0.0.0.0`** (was `127.0.0.1`) | n8n | ai-tools | Automation (nginx-fronted) |
+| 5678 | 5678 | `172.17.0.1` | n8n | ai-tools | Automation (nginx-fronted, docker0 only since 2026-11-03) |
 | 6543 | 6543 | `0.0.0.0` | supabase-pooler | supabase | Postgres transaction mode |
 | 6881 | 6881 | `0.0.0.0` tcp+udp | gluetun (for qbittorrent) | media | BitTorrent peer port |
 | 7777 | 7777 | `0.0.0.0` tcp+udp | terraria | gaming | Game server (also via Playit) |
@@ -221,8 +221,8 @@ Internal-only (exposed, not published): node_exporter `9100`, nvidia-exporter `9
 | # | Severity | Finding | Fix |
 |---|---|---|---|
 | 1 | Accepted | `sshd` allows root login with a password (no SSH keys) | The Proxmox console is an equal way in, and both are reachable only from the family LAN or Tailscale (Google 2FA) (owner, 2026-10-05). Proxmox 2FA also declined: only the owner and family are on the tailnet (owner, 2026-10-06). Keep the Proxmox and VM root passwords strong and different. |
-| 2 | Accepted | No host firewall; many admin ports (Ollama, Postgres, RCON, dashboards) listen on the LAN | Not needed while only family uses the home Wi-Fi (owner, 2026-10-04). If that changes: guest Wi-Fi for visitors, or bind ports to `127.0.0.1`/the tailnet IP. |
-| 3 | Accepted | n8n listens on `0.0.0.0:5678` instead of `127.0.0.1` | Same reason as #2. |
+| 2 | Accepted | No host firewall; many admin ports (Ollama, Postgres, RCON, dashboards) listen on the LAN | Not needed while only family uses the home Wi-Fi (owner, 2026-10-04). If that changes: guest Wi-Fi for visitors, or bind ports to `172.17.0.1` (nginx-fronted apps) or `127.0.0.1` (apps used only on the VM)/the tailnet IP. |
+| 3 | ✅ Fixed 2026-11-03 | n8n listened on `0.0.0.0:5678` (reachable from the LAN) | Now `172.17.0.1:5678`: only through nginx (tailnet) and from the VM. |
 | 4 | Medium | `homepage` mounts the Docker socket **read-write** | Add `:ro`. |
 | 5 | Medium | Secrets written literally in compose files: Gluetun `WIREGUARD_PRIVATE_KEY` (`media`), Minecraft/mc-backup `RCON_PASSWORD` and Playit `SECRET_KEY` (`gaming`) | Move to each project's `.env`, reference as `${VAR}`. |
 | 6 | Accepted | `.env` files are mode `644` | Only root and the owner log in (owner, 2026-10-04). |
