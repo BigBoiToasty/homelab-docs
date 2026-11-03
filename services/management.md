@@ -7,11 +7,11 @@
 
 | Container | Image | Port | Data lives in | Notes |
 |---|---|---|---|---|
-| vaultwarden | `vaultwarden/server:latest` | 8222→80 | `/docker/media/config/vaultwarden` | Served at `https://vaultwarden.example.com` (tailnet-only). Sign-ups **off** since 2026-09-25. **No backup.** |
+| vaultwarden | `vaultwarden/server:latest` | `172.17.0.1:8222`→80 (docker0 only, since 2026-11-03) | `/docker/media/config/vaultwarden` | Served at `https://vaultwarden.example.com` (tailnet-only). Sign-ups **off** since 2026-09-25. **No backup.** |
 | homepage | `ghcr.io/gethomepage/homepage:latest` | 3000 | `/docker/media/config/homepage` | Mounts the Docker socket **read-write**; read-only is enough |
 | uptime-kuma | `louislam/uptime-kuma:1` | 3001 | `/docker/media/uptime-kuma` | 22 monitors, alerts to Discord `#homelab` ([below](#monitoring-and-alerts)) |
-| dozzle | `amir20/dozzle:latest` | 8888→8080 | Docker socket (read-only) | Live container logs |
-| prometheus | `prom/prometheus:latest` | 9090 | volume `monitoring_prometheus_data`; config `~/docker/management/prometheus.yml` | Scrape jobs: `debian-vm` (node_exporter), `gpu` (nvidia-exporter), `pve-host` (node exporter on the Proxmox host, `<host>:9100`) |
+| dozzle | `amir20/dozzle:latest` | `172.17.0.1:8888`→8080 | Docker socket (read-only) | Live container logs at `https://monitor.example.com/dozzle/` (tailnet-only; `DOZZLE_BASE=/dozzle`, since 2026-11-03). No login of its own. |
+| prometheus | `prom/prometheus:latest` | `127.0.0.1:9090` (Grafana uses `prometheus:9090`; since 2026-11-03) | volume `monitoring_prometheus_data`; config `~/docker/management/prometheus.yml` | Scrape jobs: `debian-vm` (node_exporter), `gpu` (nvidia-exporter), `pve-host` (node exporter on the Proxmox host, `<host>:9100`) |
 | node_exporter | `prom/node-exporter:latest` | internal 9100 | reads `/` read-only | VM CPU/RAM/disk metrics |
 | nvidia-exporter | `utkuozdemir/nvidia_gpu_exporter:1.3.1` | internal 9835 | GPU via the NVIDIA runtime | RTX 2060 SUPER VRAM, temperature, load, encoder, power |
 | grafana | `grafana/grafana:latest` | 3005→3000 | volume `monitoring_grafana_data`; provisioning `~/docker/management/grafana/` | Served from the sub-path `/grafana/` (`GF_SERVER_SERVE_FROM_SUB_PATH`), so direct access is `http://<vm>:3005/grafana/`. Embedding allowed for the monitor page |

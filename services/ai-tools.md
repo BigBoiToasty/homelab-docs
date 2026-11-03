@@ -8,7 +8,7 @@
 | Container | Image | Ports | Memory cap | Data lives in | Notes |
 |---|---|---|---|---|---|
 | n8n | `docker.n8n.io/n8nio/n8n:latest` | `172.17.0.1:5678` (docker0 only, since 2026-11-03) | 1 GiB | `/docker/appdata/n8n → /home/node/.n8n` (9 MB) | Owner account set up (login required). Served at `https://n8n.example.com` (tailnet-only). |
-| ollama | `ollama/ollama:latest` | 11434 | 3 GiB (since 2026-10-03) | `/docker/appdata/ollama` (4.9 GB) | Model `qwen3:8b` (5.2 GB), 100 % on the GPU. `OLLAMA_KEEP_ALIVE=-1` (model stays loaded), `LLAMA_ARG_CACHE_RAM=1024` (prompt cache capped at 1 GiB). **No authentication** on its API. |
+| ollama | `ollama/ollama:latest` | `172.17.0.1:11434` (docker0 only, since 2026-11-03; n8n uses `ollama:11434`) | 3 GiB (since 2026-10-03) | `/docker/appdata/ollama` (4.9 GB) | Model `qwen3:8b` (5.2 GB), 100 % on the GPU. `OLLAMA_KEEP_ALIVE=-1` (model stays loaded), `LLAMA_ARG_CACHE_RAM=1024` (prompt cache capped at 1 GiB). **No authentication** on its API. |
 | stirling-pdf | `frooodle/s-pdf:latest` | 8081→8080 | 1 GiB | `/mnt/tank/stirling-pdf/extraConfigs → /configs` | **No login** (`DOCKER_ENABLE_SECURITY=false`). Served at `https://pdf.example.com` (tailnet-only). |
 
 **Who can reach it:** tailnet (by domain name) and LAN (by port). Not the internet.

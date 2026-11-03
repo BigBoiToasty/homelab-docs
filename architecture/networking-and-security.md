@@ -79,7 +79,7 @@ flowchart TB
         P["5 peers (4 online)"]
     end
     P <-->|WireGuard, direct or DERP| VM
-    VM -->|"any 0.0.0.0-published port<br/>e.g. jellyfin:8096, grafana:3005, vaultwarden:8222"| DOCKER["Docker published ports"]
+    VM -->|"any 0.0.0.0-published port<br/>e.g. jellyfin:8096, grafana:3005"| DOCKER["Docker published ports"]
     VM -->|"sshd :22"| SSH["VS Code Remote-SSH"]
     VM -->|"noVNC :3010 / :3011, VNC :5900 / :5901"| VNC["Browser screens 1 and 2"]
 ```
@@ -178,9 +178,9 @@ Host nginx no longer listens; :80/:443 belong to the `nginx-proxy` container (be
 | 3005 | 3000 | `0.0.0.0` | grafana | management | Dashboards |
 | 5000 | 5000 | `0.0.0.0` | kavita | media | Book/comic reader |
 | 5299 | 5299 | `0.0.0.0` | lazylibrarian | media | Book automation |
-| 5432 | 5432 | `0.0.0.0` | supabase-pooler | supabase | Postgres session mode (Supavisor) |
+| 5432 | 5432 | `127.0.0.1` | supabase-pooler | supabase | Postgres session mode (Supavisor) |
 | 5678 | 5678 | `172.17.0.1` | n8n | ai-tools | Automation (nginx-fronted, docker0 only since 2026-11-03) |
-| 6543 | 6543 | `0.0.0.0` | supabase-pooler | supabase | Postgres transaction mode |
+| 6543 | 6543 | `127.0.0.1` | supabase-pooler | supabase | Postgres transaction mode |
 | 6881 | 6881 | `0.0.0.0` tcp+udp | gluetun (for qbittorrent) | media | BitTorrent peer port |
 | 7777 | 7777 | `0.0.0.0` tcp+udp | terraria | gaming | Game server (also via Playit) |
 | 7878 | 7878 | `0.0.0.0` | radarr | media | Movies |
@@ -190,17 +190,17 @@ Host nginx no longer listens; :80/:443 belong to the `nginx-proxy` container (be
 | 8085 | 80 | `0.0.0.0` | mush-frontend | mush | React SPA (nginx-fronted) |
 | 8090 | 80 | `0.0.0.0` | portfolio-web | portfolio | Static portfolio site |
 | 8096 | 8096 | `0.0.0.0` | jellyfin | media | Media server HTTP |
-| 8222 | 80 | `0.0.0.0` | vaultwarden | management | Password manager |
+| 8222 | 80 | `172.17.0.1` | vaultwarden | management | Password manager (nginx-fronted) |
 | 8443 | 8443 | `0.0.0.0` | supabase-kong | supabase | Supabase API gateway (TLS) |
 | 8790 | 8790 | `172.17.0.1` | private app | private app | Private app (nginx-fronted, docker0 only) |
-| 8888 | 8080 | `0.0.0.0` | dozzle | management | Container logs (Docker socket, read-only) |
+| 8888 | 8080 | `172.17.0.1` | dozzle | management | Container logs (Docker socket, read-only), via `monitor.example.com/dozzle/` |
 | 8920 | 8920 | `0.0.0.0` | jellyfin | media | Media server HTTPS |
 | 8989 | 8989 | `0.0.0.0` | sonarr | media | TV |
-| 9090 | 9090 | `0.0.0.0` | prometheus | management | Metrics |
+| 9090 | 9090 | `127.0.0.1` | prometheus | management | Metrics (Grafana reads it inside `server-net`) |
 | 9696 | 9696 | `0.0.0.0` | prowlarr | media | Indexers |
-| 11434 | 11434 | `0.0.0.0` | ollama | ai-tools | LLM API (unauthenticated) |
+| 11434 | 11434 | `172.17.0.1` | ollama | ai-tools | LLM API (unauthenticated; off the LAN) |
 | 25565 | 25565 | `0.0.0.0` | minecraft | gaming | Game (also via Playit) |
-| 25575 | 25575 | `0.0.0.0` | minecraft | gaming | **RCON** (password-protected admin console) |
+| 25575 | 25575 | `127.0.0.1` | minecraft | gaming | **RCON** (password-protected admin console) |
 
 Internal-only (exposed, not published): node_exporter `9100`, nvidia-exporter `9835`, supabase-db `5432`, supabase-rest `3000`, supabase-meta `8080`, supabase-storage `5000`, supabase-imgproxy `8080`, immich_postgres `5432`, immich_redis `6379`, gluetun `8000/8388/8888/1080`, kong `8001-8004/8444-8447`.
 
@@ -221,7 +221,7 @@ Internal-only (exposed, not published): node_exporter `9100`, nvidia-exporter `9
 | # | Severity | Finding | Fix |
 |---|---|---|---|
 | 1 | Accepted | `sshd` allows root login with a password (no SSH keys) | The Proxmox console is an equal way in, and both are reachable only from the family LAN or Tailscale (Google 2FA) (owner, 2026-10-05). Proxmox 2FA also declined: only the owner and family are on the tailnet (owner, 2026-10-06). Keep the Proxmox and VM root passwords strong and different. |
-| 2 | Accepted | No host firewall; many admin ports (Ollama, Postgres, RCON, dashboards) listen on the LAN | Not needed while only family uses the home Wi-Fi (owner, 2026-10-04). If that changes: guest Wi-Fi for visitors, or bind ports to `172.17.0.1` (nginx-fronted apps) or `127.0.0.1` (apps used only on the VM)/the tailnet IP. |
+| 2 | Accepted (partly fixed 2026-11-03) | No host firewall; apps listen on the LAN | Kept on purpose: the LAN is the way back in if Tailscale breaks (SSH, Proxmox UI) and media apps/Grafana are used there. Taken off the LAN on 2026-11-03: Vaultwarden, n8n, Ollama, Dozzle, Prometheus, the Supabase pooler and Minecraft RCON. For more: guest Wi-Fi for visitors, or bind to `172.17.0.1` (nginx-fronted) / `127.0.0.1` (used only on the VM). |
 | 3 | ✅ Fixed 2026-11-03 | n8n listened on `0.0.0.0:5678` (reachable from the LAN) | Now `172.17.0.1:5678`: only through nginx (tailnet) and from the VM. |
 | 4 | Medium | `homepage` mounts the Docker socket **read-write** | Add `:ro`. |
 | 5 | Medium | Secrets written literally in compose files: Gluetun `WIREGUARD_PRIVATE_KEY` (`media`), Minecraft/mc-backup `RCON_PASSWORD` and Playit `SECRET_KEY` (`gaming`) | Move to each project's `.env`, reference as `${VAR}`. |
