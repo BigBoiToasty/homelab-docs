@@ -81,7 +81,7 @@ flowchart TB
     P <-->|WireGuard, direct or DERP| VM
     VM -->|"any 0.0.0.0-published port<br/>e.g. jellyfin:8096, grafana:3005, vaultwarden:8222"| DOCKER["Docker published ports"]
     VM -->|"sshd :22"| SSH["VS Code Remote-SSH"]
-    VM -->|"noVNC :3010 / VNC :5900"| VNC["Headless Chrome desktop"]
+    VM -->|"noVNC :3010 / :3011, VNC :5900 / :5901"| VNC["Browser screens 1 and 2"]
 ```
 
 - The VM advertises no subnet routes and is not an exit node; tailnet peers reach only the VM's own ports. No `serve`/`funnel` configuration.
@@ -142,29 +142,29 @@ Cross-network communication goes through host-published ports, never shared netw
 
 ## 5. Port matrix
 
-Observed with `ss -tulpn` and `docker ps` on 2026-09-25; private app ports added 2026-11-03. "Bind" is the host address; `0.0.0.0` means reachable from the LAN **and** the tailnet.
+Observed with `ss -tulpn` and `docker ps` (via `scripts/audit-homelab.sh`) on 2026-11-03. "Bind" is the host address; `0.0.0.0` means reachable from the LAN **and** the tailnet.
 
 ### 5.1 Host-native listeners
 
 | Port | Proto | Bind | Process | Purpose | Exposure note |
 |---|---|---|---|---|---|
 | 22 | tcp | `0.0.0.0` / `[::]` | sshd | Remote dev (VS Code SSH) | Root + password auth enabled |
+| 68 | udp | `0.0.0.0` | dhclient | DHCP | Expected |
 | 111 | tcp/udp | `0.0.0.0` / `[::]` | rpcbind | NFS client support (no NFS mounts) | Disable until NFS is used |
-| 3010 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for headless Chrome | No auth; tailnet-only since 2026-09-25 |
-| 3011 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 2 (second Chrome) | No auth; tailnet-only |
-| 5900 | tcp | tailnet IP + `[::1]` | x11vnc `-nopw` | Raw VNC to Xvfb | No password; tailnet-only since 2026-09-25 |
-| 5901 | tcp | tailnet IP only | x11vnc `-nopw` | Raw VNC to Xvfb `:98` | No password; tailnet-only |
+| 3010 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 1 (`:99`) | No auth; tailnet-only. **Only while started** (`vnc-tailscale.sh start`); off on 2026-11-03 |
+| 3011 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 2 (`:98`, second Chrome) | No auth; tailnet-only |
 | 5353 | udp | `0.0.0.0` / `[::]` | avahi-daemon | mDNS | Not needed on a server |
+| 5900 | tcp | tailnet IP + `[::1]` | x11vnc `-nopw` | Raw VNC to screen 1 (`:99`) | No password; tailnet-only. Only while started |
+| 5901 | tcp | tailnet IP only | x11vnc `-nopw` | Raw VNC to screen 2 (`:98`) | No password; tailnet-only |
 | 8765 | tcp | `172.22.0.1` (server-net gateway) | python3 (private listener) | n8n pings it after a workflow run | Docker network only; token required |
 | 9222 | tcp | `127.0.0.1` | Chrome (screen 2) | Remote debugging | Loopback only |
 | 20241 | tcp | `127.0.0.1` | cloudflared | Tunnel metrics / `/ready` | Loopback only |
+| 37700 | tcp | `127.0.0.1` | bun (claude-mem worker) | Dev tooling | Loopback only |
 | 41641 | udp | `0.0.0.0` / `[::]` | tailscaled | WireGuard | Expected |
 | 2 × tcp | tcp | tailnet IPs | tailscaled | Tailscale internals | Tailnet only |
-| ephemeral | udp | `0.0.0.0` | playitd ×8, cloudflared ×4 | Outbound tunnel sockets | Expected |
-| 68 | udp | `0.0.0.0` | dhclient | DHCP | Expected |
-| 37700 | tcp | `127.0.0.1` | bun (claude-mem worker) | Dev tooling | Loopback only |
+| ephemeral | udp | `0.0.0.0` | playitd ×4, cloudflared ×4, avahi ×2, tailscaled ×2 | Outbound client sockets | Expected |
 
-Host nginx no longer listens; :80/:443 now belong to the `nginx-proxy` container (below).
+Host nginx no longer listens; :80/:443 belong to the `nginx-proxy` container (below).
 
 ### 5.2 Docker-published ports
 
@@ -202,7 +202,7 @@ Host nginx no longer listens; :80/:443 now belong to the `nginx-proxy` container
 | 25565 | 25565 | `0.0.0.0` | minecraft | gaming | Game (also via Playit) |
 | 25575 | 25575 | `0.0.0.0` | minecraft | gaming | **RCON** (password-protected admin console) |
 
-Internal-only (exposed, not published): node_exporter `9100`, supabase-db `5432`, supabase-rest `3000`, supabase-meta `8080`, supabase-storage `5000`, supabase-imgproxy `8080`, immich_postgres `5432`, immich_redis `6379`, gluetun `8000/8388/8888/1080`, kong `8001-8004/8444-8447`.
+Internal-only (exposed, not published): node_exporter `9100`, nvidia-exporter `9835`, supabase-db `5432`, supabase-rest `3000`, supabase-meta `8080`, supabase-storage `5000`, supabase-imgproxy `8080`, immich_postgres `5432`, immich_redis `6379`, gluetun `8000/8388/8888/1080`, kong `8001-8004/8444-8447`.
 
 ## 6. Security posture
 
