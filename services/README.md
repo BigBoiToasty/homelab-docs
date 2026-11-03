@@ -1,6 +1,6 @@
 # Services
 
-> Everything that runs in Docker on VM 100, grouped by Compose project. Last verified 2026-09-26: **40 containers, 9 projects**, Docker Engine 29.6.2, Compose 5.3.1.
+> Everything that runs in Docker on VM 100, grouped by Compose project. Last verified 2026-11-03: **42 containers, 10 projects**, Docker Engine 29.8.2, Compose 5.6.0.
 > Each project has its own page. This page is the overview: what exists, who can reach it, how memory is shared, and where data lives.
 
 ## At a glance
@@ -37,10 +37,12 @@ The VM has 22 GB since 2026-10-11 (was 11; host RAM upgraded to 32 GB). With the
 | terraria | 2 GiB | ~0.4–1 GiB | [gaming](gaming.md) |
 | n8n | 1 GiB | ~290 MiB | [ai-tools](ai-tools.md) |
 | ollama | 3 GiB | ~1 GiB RAM (prompt cache capped at 1 GiB); the model itself is in GPU memory | [ai-tools](ai-tools.md#ollama-prompt-cache) |
+| private transcription app | 3 GiB | ~45 MB idle, ~2.7 GiB while transcribing (exits after 5 idle min) | private |
+| private app | 256 MiB | small | private |
 | everything else in Docker | mostly none | ~1.2 GiB | — |
 | host programs (Chrome/Xvfb, Claude tooling, dockerd, tailscaled) | none (`tailscaled` and `sshd` have reserved memory, see below) | ~1.5–2.5 GiB normally. On 2026-10-03: 27 leftover Playwright Chrome processes (~2 GiB) and 3 forgotten Claude sessions | [host-and-vm](../architecture/host-and-vm.md#host-native-programs) |
 
-The caps (Minecraft 5 G, Immich 4 G + 2 G, Terraria 2 G, Ollama 3 G, n8n 1 G, Stirling 1 G, mc-backup 512 M) add up to 18.5 GiB, which now fits inside the VM even if everything peaks at once.
+The caps (Minecraft 5 G, Immich 4 G + 2 G, Terraria 2 G, Ollama 3 G, Whisper 3 G, n8n 1 G, Stirling 1 G, mc-backup 512 M, coach 256 M) add up to ~21.8 GiB, just under the 22 GB VM, and the host programs (Chrome, Claude) come on top. Whisper only holds its share while transcribing.
 
 Past memory problems (2026-09-25, 2026-10-03) and their fixes: [incident log](../runbooks/incident-log.md).
 

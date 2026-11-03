@@ -1,11 +1,10 @@
 # Homelab
 
-**Last updated:** 2026-10-04
+**Last updated:** 2026-11-03
 
 **What changed:**
-- Nightly database dumps and a nightly copy of the Immich photos on the SSD pool.
-- The 2026-10-03 memory crash is fixed (Ollama capped, Tailscale protected), and all OS updates are installed.
-- Cleanups: one Playit agent, one certbot, one certificate, Docker log rotation.
+- Host RAM 32 GB, VM 22 GB / 8 vCPU; Mush and its Supabase API are public through the Cloudflare Tunnel.
+- Monitoring: server alerts to Discord, Uptime-Kuma with 22 monitors, a Grafana monitor page (prototype).
 
 ## Where to find what
 
@@ -47,7 +46,7 @@ flowchart TB
 
     subgraph PVE["Proxmox server · ZFS fastpool (SSD) + hddpool (HDD) · RTX 2060 SUPER"]
         subgraph VM["VM 100 debian-docker · Debian 12 · 8 vCPU · 22 GB RAM"]
-            NGINX["nginx-proxy<br/>immich · n8n · pdf · supabase · mush<br/>.example.com"]
+            NGINX["nginx-proxy<br/>immich · n8n · pdf · supabase · mush · monitor<br/>.example.com"]
             PORT["portfolio site"]
             GAMES["Minecraft · Terraria"]
             APPS["all apps by port<br/>(Jellyfin, Grafana, Vaultwarden, …)"]
@@ -67,24 +66,25 @@ flowchart TB
 
 Details: [architecture/networking-and-security.md](architecture/networking-and-security.md).
 
-## Health snapshot (2026-10-03, after the reboot)
+## Health snapshot (2026-11-03)
 
 | | Status | Notes |
 |---|---|---|
-| Containers | 🟢 40/40 running | 0 OOM kills this boot |
-| Disk | 🟢 boot 15 %, data 3 % | 502 GB boot + 1.5 TB data disk |
-| Memory | 🟡 swap 3.0 / 8 GB, ~2.8 GB RAM available | Ran out on 2026-10-03; Ollama now capped. Watch swap over the next days |
+| Containers | 🟢 41/42 running | qBittorrent stopped on purpose until Mullvad is renewed; 0 OOM kills in the last 7 days |
+| Disk | 🟢 boot 24 %, data 4 % | 502 GB boot + 1.5 TB data disk |
+| Memory | 🟡 ~6 GB available, swap 4 / 8 GB | 22 GB VM; swap creeps up with Chrome and long Claude sessions |
 | Backups | 🟡 on-site only | Nightly VM backup (05:00), app database dumps (04:40), photo copy on fastpool (04:10), game worlds; **nothing off-site**; no test restore yet |
-| Public exposure | 🟡 small | Portfolio + game servers (game servers have no whitelist/password) |
-| GPU | 🟢 in use | Ollama (5.4 of 8 GB VRAM) and Jellyfin; driver 615 |
-| Updates | 🟢 up to date (2026-10-04) | New kernel 6.1.0-53 waits for a reboot; no automatic updates |
-| Guest agent | 🟢 on | On in Proxmox and in the VM; CPU type `host` |
+| Drives | 🟠 `sdj` due for replacement | Pending sectors rose again; hddpool is raidz1 ([incident log](runbooks/incident-log.md)) |
+| Public exposure | 🟡 small | Portfolio, Mush + its API (Cloudflare Tunnel), game servers (no whitelist/password) |
+| GPU | 🟢 in use | ~6 of 8 GB VRAM: Ollama, Jellyfin, Whisper when used; driver 615 |
+| Updates | 🟢 kernel 6.1.0-53 running | No automatic updates |
 
 ## 📌 Current Focus & Roadmap
 
-- 🟠 **Urgent:** Reseat the host's M.2 SSD; off-site copy of photos and dumps.
+- 🟠 **Urgent:** Replace HDD `sdj`; reseat the host's M.2 SSD; off-site copy of photos and dumps.
 - 🌐 **Mush is public** since 2026-10-11; a real phone sign-up test is left.
-- 🎮 **Next project:** Game streaming to the Retroid with Wolf + Moonlight (RAM upgrade done).
+- 🎮 **Next project:** Game streaming to the Retroid with Wolf + Moonlight.
+- 📊 **Monitor page:** rework the Grafana dashboards.
 - 🟡 **Also:** renew Mullvad (VPN alerts are silenced until then), test-restore the VM backup, tune Immich jobs, Pi-hole ad blocking.
 - 📋 **Full List:** See [roadmap/ROADMAP.md](roadmap/ROADMAP.md) for detailed task tracking and future architecture plans.
 

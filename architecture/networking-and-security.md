@@ -142,7 +142,7 @@ Cross-network communication goes through host-published ports, never shared netw
 
 ## 5. Port matrix
 
-Observed with `ss -tulpn` and `docker ps` on 2026-09-25. "Bind" is the host address; `0.0.0.0` means reachable from the LAN **and** the tailnet.
+Observed with `ss -tulpn` and `docker ps` on 2026-09-25; private app ports added 2026-11-03. "Bind" is the host address; `0.0.0.0` means reachable from the LAN **and** the tailnet.
 
 ### 5.1 Host-native listeners
 
@@ -151,8 +151,12 @@ Observed with `ss -tulpn` and `docker ps` on 2026-09-25. "Bind" is the host addr
 | 22 | tcp | `0.0.0.0` / `[::]` | sshd | Remote dev (VS Code SSH) | Root + password auth enabled |
 | 111 | tcp/udp | `0.0.0.0` / `[::]` | rpcbind | NFS client support (no NFS mounts) | Disable until NFS is used |
 | 3010 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for headless Chrome | No auth; tailnet-only since 2026-09-25 |
+| 3011 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 2 (second Chrome) | No auth; tailnet-only |
 | 5900 | tcp | tailnet IP + `[::1]` | x11vnc `-nopw` | Raw VNC to Xvfb | No password; tailnet-only since 2026-09-25 |
+| 5901 | tcp | tailnet IP only | x11vnc `-nopw` | Raw VNC to Xvfb `:98` | No password; tailnet-only |
 | 5353 | udp | `0.0.0.0` / `[::]` | avahi-daemon | mDNS | Not needed on a server |
+| 8765 | tcp | `172.22.0.1` (server-net gateway) | python3 (private listener) | n8n pings it after a workflow run | Docker network only; token required |
+| 9222 | tcp | `127.0.0.1` | Chrome (screen 2) | Remote debugging | Loopback only |
 | 20241 | tcp | `127.0.0.1` | cloudflared | Tunnel metrics / `/ready` | Loopback only |
 | 41641 | udp | `0.0.0.0` / `[::]` | tailscaled | WireGuard | Expected |
 | 2 × tcp | tcp | tailnet IPs | tailscaled | Tailscale internals | Tailnet only |
@@ -188,6 +192,7 @@ Host nginx no longer listens; :80/:443 now belong to the `nginx-proxy` container
 | 8096 | 8096 | `0.0.0.0` | jellyfin | media | Media server HTTP |
 | 8222 | 80 | `0.0.0.0` | vaultwarden | management | Password manager |
 | 8443 | 8443 | `0.0.0.0` | supabase-kong | supabase | Supabase API gateway (TLS) |
+| 8790 | 8790 | `172.17.0.1` | private app | private app | Private app (nginx-fronted, docker0 only) |
 | 8888 | 8080 | `0.0.0.0` | dozzle | management | Container logs (Docker socket, read-only) |
 | 8920 | 8920 | `0.0.0.0` | jellyfin | media | Media server HTTPS |
 | 8989 | 8989 | `0.0.0.0` | sonarr | media | TV |

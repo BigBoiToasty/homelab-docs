@@ -1,6 +1,6 @@
 # Roadmap
 
-> Planned work, tech debt and wishlist for the homelab. Last updated 2026-10-20.
+> Planned work, tech debt and wishlist for the homelab. Last updated 2026-11-03.
 > Each task says **why** it matters and links to where the details live. Tick the box when done and move the line to [Done](#-done). Problems and their fixes are in the [incident log](../runbooks/incident-log.md).
 
 **Legend:** 🔴 in progress · 🟠 urgent (risk of losing data) · 🟡 soon · ⚪ someday · ✅ done
@@ -47,13 +47,12 @@ Play Sekiro and Ghost of Tsushima from the server on the Retroid Pocket Flip 2 (
 
 ## ⚪ Backlog / wishlist
 
-- [ ] Web terminals (ttyd sidecars) and embedded game terminals. *(phases 3.4, 5.3)*
-- [ ] Heavy local AI workstation (RX 9070 XT). *(phase 4.1)*
-- [ ] Custom React dashboard with live service integration (Mush + Supabase). *(phases 5.1–5.2)*
+- [ ] Web terminals (ttyd sidecars) and embedded game terminals.
+- [ ] Custom React dashboard with live service integration (Mush + Supabase).
 
 ## ✅ Done
 
-- ✅ Desktop power control: `desktop-llm` wakes the desktop from sleep (Wake-on-LAN), starts LM Studio and loads Qwen; `desktop-llm sleep` puts it back to sleep. → [ai-tools](../services/ai-tools.md)
+- ✅ Desktop power control: `desktop-llm` wakes the desktop from sleep (Wake-on-LAN), starts LM Studio and loads Qwen; `desktop-llm sleep` puts it back to sleep.
 - ✅ Monitoring alerts to Discord `#homelab`: a server-health script, plus Uptime-Kuma restored with 22 monitors; Kuma and Jellyfin added to the nightly dumps (2026-10-13).
 - ✅ Media apps' pre-Sep-8 settings restored and fixed for the current setup; logins off except Kavita (2026-10-12).
 - ✅ VM memory watch closed: 22 GB VM; swap 1.5 of 8 GB after a day of use, down from 5.7 GB before the RAM upgrade (2026-10-12).
@@ -84,10 +83,9 @@ Play Sekiro and Ghost of Tsushima from the server on the Retroid Pocket Flip 2 (
 - ✅ VM RAM 12 → 11 GB so the host keeps enough RAM during backups (2026-09-27).
 - ✅ Ollama runs on the GPU: NVIDIA driver 615, container toolkit reinstalled, `qwen3:8b` at ~63 tokens/s, model kept loaded (2026-09-26).
 - ✅ VM CPU type `host` and QEMU guest agent on, in Proxmox and in the VM (2026-09-26).
-- ✅ Minecraft: original world restored after the 2026-09-24 move had left it behind; `mc-backup` now backs up the live folder (2026-09-26). → [services/gaming.md](../runbooks/incident-log.md)
+- ✅ Minecraft: original world restored after the 2026-09-24 move had left it behind; `mc-backup` now backs up the live folder (2026-09-26). → [incident log](../runbooks/incident-log.md)
 - ✅ n8n Gmail credential reconnected (2026-09-26).
 - ✅ Immich memory capped (server 4 GiB, ML 2 GiB).
-
 - ✅ Media and backups on the HDD pool: 1.5 TB `hddpool` virtual disk at `/mnt/tank` (2026-09-24).
 - ✅ Checked the host's ZFS RAM cache: capped at 1.5 GB, not competing with the VM (2026-09-26).
 - ✅ Terraria backup cron points at `/srv/games/terraria` again.
@@ -99,6 +97,6 @@ Play Sekiro and Ghost of Tsushima from the server on the Retroid Pocket Flip 2 (
 - ✅ `pdf.example.com` has HTTPS.
 - ✅ Immich deployed.
 - ✅ Certificate renewal fully automatic, including the nginx reload (2026-10-04).
-- ✅ Monitoring stack running (Prometheus, Grafana, Uptime-Kuma). *Alerts still missing; see mid-term.*
+- ✅ Monitoring stack running (Prometheus, Grafana, Uptime-Kuma).
 - ✅ Stirling-PDF, Gluetun VPN kill switch, Minecraft (tuned Paper) and Terraria servers, Playit tunnels.
 - ✅ Remote development over SSH (VS Code Remote-SSH).

@@ -27,11 +27,15 @@ grep -h 'Finished Backup\|ERROR' /hddpool/backups/dump/vzdump-qemu-100-*.log | t
 | 04:00 | VM (root cron) | Terraria world → `/mnt/tank/backups/terraria` |
 | 04:10 | VM (root cron) | `immich-photo-copy.sh`: `/mnt/tank/immich` (hddpool) → `/mnt/photo-copy/immich` (fastpool disk) ([below](#nightly-immich-photo-copy)) |
 | 04:30 | VM (`fstrim.timer`, override in `/etc/systemd/system/fstrim.timer.d/override.conf`) | Trim deleted blocks on `/` and `/mnt/tank`, so the backup skips them |
-| 04:40 | VM (root cron) | `app-db-dumps.sh`: Vaultwarden, n8n, Immich and Supabase databases → `/root/backups/app-dumps/<date>/` ([below](#nightly-app-database-dumps)) |
+| 04:40 | VM (root cron) | `app-db-dumps.sh`: Vaultwarden, n8n, Immich, Supabase, Uptime-Kuma and Jellyfin databases → `/root/backups/app-dumps/<date>/` ([below](#nightly-app-database-dumps)) |
 | 05:00 | Proxmox host (Datacenter → Backup) | vzdump of VM 100's boot disk to `hddpool-backups`, keep 7; ~1–3 h |
 | ~06:00–07:00 | VM (`apt-daily-upgrade.timer`, randomized) | Package list refresh / upgrades |
 | every 24 h from container start | VM (`mc-backup`) | Minecraft world → `/mnt/tank/backups/minecraft` |
 | every 5 min | VM (root cron) | Portfolio: pull from GitHub and rebuild if `main` changed ([web-apps](../services/web-apps.md#updating)) |
+| every 5 min | VM (root cron) | Mush: `mush-update.sh` pulls, tests, builds and swaps if `main` changed ([web-apps](../services/web-apps.md)) |
+| every 5 min | VM (root cron) | `tailscale-watchdog.sh` |
+| every 5 min | VM (`homelab-alerts.timer`) | Server-health checks → Discord `#homelab` ([management](../services/management.md#monitoring-and-alerts)) |
+| 06:30, 12:00 | VM (systemd timers) | Private app timers |
 
 ### Nightly app database dumps
 

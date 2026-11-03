@@ -81,12 +81,15 @@ The first attempt froze the VM; what fixed it is in the [incident log](../runboo
 
 ### Host-native programs
 
-Besides Docker, the VM runs a headless browser desktop used by Playwright (browser automation):
+Besides Docker, the VM runs two virtual browser screens, both reachable only over Tailscale and both **not** started at boot:
 
-- **Xvfb** display `:99` → **x11vnc** on :5900 → **noVNC** (in the browser) on :3010, plus Google Chrome.
-- Since 2026-09-25, VNC listens on the **Tailscale IP only** (not the LAN, not IPv6). Start/stop it with `/usr/local/bin/vnc-tailscale.sh [start|stop|status]`. It is **not** started at boot: run it after Xvfb is up.
-- **Claude Code** is installed with npm (`/usr/lib/node_modules/@anthropic-ai/claude-code`, version 2.1.289 on 2026-10-03). Its automatic update failed during the 2026-10-03 memory incident and it had to be reinstalled; settings and memory in `~/.claude` survived. Each open Claude session uses ~250–350 MB, and sessions that used Playwright leave Chrome processes behind: close old sessions you're not using.
-- Chrome uses ~1 GiB with no limit. The long-term plan is to containerise it with a 1.5 GiB cap and `shm_size: 1gb`. Chrome needs a large `/dev/shm`, and the cap limits it to ~6–8 tabs before a tab (not the browser) is killed.
+| Screen | Chain | Used by | Start |
+|---|---|---|---|
+| 1 | Xvfb `:99` → x11vnc :5900 → noVNC :3010 | Hermes and Playwright sessions; Hermes and its browser share a 6 GB memory cap (`hermes-vnc`) | start Xvfb, then `/usr/local/bin/vnc-tailscale.sh [start\|stop\|status]` |
+| 2 | Xvfb `:98` → x11vnc :5901 → noVNC :3011, Chrome remote debugging on `127.0.0.1:9222` | a second Chrome (runs as a normal user, no memory cap) | `agent-chrome start` |
+
+- **Claude Code** is installed with npm (`/usr/lib/node_modules/@anthropic-ai/claude-code`); settings and memory are in `~/.claude`. Each open session uses ~250–350 MB, and sessions that used Playwright can leave Chrome processes behind: close old sessions you're not using ([2026-10-03 incident](../runbooks/incident-log.md)).
+- Chrome needs a large `/dev/shm`; one busy tab can reach 1+ GiB.
 
 ## Disks and storage
 
