@@ -15,8 +15,7 @@
 
 ## n8n
 
-- API key for edits: in Vaultwarden, copied under `~/docker/management/secrets/`. Old versions of the workflow are in `config-backups/`.
-- The Gmail trigger can't be fired through the API. To test, use a temporary copy that starts with a webhook node, then delete it.
+One workflow (Gmail → Ollama → Discord) belongs to a private project and is documented in that project's repo. API key for edits: in Vaultwarden, copied under `~/docker/management/secrets/`; old workflow versions are in `config-backups/`.
 
 **Gmail credential:** it broke around 2026-09-19 ("refresh token expired"), which is why notifications stopped. Reconnected 2026-09-26; n8n's calls to Ollama show up in its log again. If it breaks again after about a week, the Google Cloud OAuth app is still in *Testing* mode, which expires tokens every 7 days. Fix: OAuth consent screen → *Publish app*.
 
@@ -48,6 +47,8 @@ After editing the compose file, run `docker compose up -d` in `~/docker/ai-tools
 Ollama's `llama-server` keeps a prompt cache in **system RAM** (default up to 8 GiB) even though the model is on the GPU. With keep-alive `-1` it only grows; on 2026-10-03 it reached ~5.5 GB and filled the VM. Since then `LLAMA_ARG_CACHE_RAM=1024` caps the cache at 1 GiB and the container has a 3 GiB limit. A plain `docker restart` doesn't apply compose changes; use `docker compose up -d ollama`.
 
 Still open: `OLLAMA_MAX_LOADED_MODELS=1`.
+
+`qwen3:8b` thinks before answering unless a request sets `think: false`, which takes about twice as long.
 
 ## Stirling-PDF memory
 
