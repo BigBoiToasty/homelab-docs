@@ -6,6 +6,13 @@ Everything that has gone wrong, newest first: what it looked like, why it happen
 
 ---
 
+### 2026-11-04 · Host NIC froze, everything lost internet 🟡
+- **Symptom:** from about 22:45 the VM had no internet: Tailscale lost its relays and control server ("no route to host"), remote access died, and every container lost DNS (the VM resolves through Tailscale's `100.100.100.100`). The router and the internet were fine; the desktop on its own cable worked the whole time. The VM could still reach the Proxmox host over the internal bridge.
+- **Cause:** the host's onboard Intel NIC (`nic0`, `e1000e`) hit the known `Detected Hardware Unit Hang` bug. Its transmit side jammed with the link still up, so nothing noticed or recovered: `nic0` sent 0 bytes/s from 22:52 to 00:36 while receive drops climbed. A brief internet blip at 02:25 the same day may have been an early sign.
+- **Fix:** the owner rebooted the host at about 00:35, which reset the NIC. On 2026-11-05 the offloads that trigger the hang were turned off (`ethtool -K nic0 tso off gso off gro off`, made permanent with a `post-up` line; see [host page](../architecture/host-and-vm.md#proxmox-host)). There is no free PCIe slot for a second NIC.
+- **Being watched:** whether it hangs again with offloads off. After the next host reboot, check the offloads are still off.
+- **If it comes back:** on the host, `journalctl -k | grep -i "hardware unit hang"` and `ethtool -k nic0 | grep -E "tcp-segmentation|generic-(segmentation|receive)"`. In Prometheus, `rate(node_network_transmit_bytes_total{job="pve-host",device="nic0"}[5m])` drops to 0. Rebooting the host (or `ip link set nic0 down && ip link set nic0 up` from the Proxmox console) clears it.
+
 ### 2026-10-26 · HDD `sdj` pending sectors rose again 🟡
 - **Symptom:** SMART on hddpool member `sdj`: `Current_Pending_Sector` 2, `Offline_Uncorrectable` 1 (new), at 5202 power-on hours. Overall health PASSED, 0 reallocated, 0 CRC errors. `zpool status` clean; the last scrub (2026-09-27, 3 min 39 s) found 0 errors, but a scrub reads only blocks that hold data.
 - **History:** 2 pending after the [2026-10-06 outage](#2026-10-06--power-outage-), long self-test passed on 10-07, 1 pending on 10-11. The rule set then was "replace if pending rises"; it has.
