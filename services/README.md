@@ -12,6 +12,7 @@
 | [ai-tools.md](ai-tools.md) | `ai-tools` (`~/docker/ai-tools`) | n8n automations, Ollama LLM, Stirling-PDF | tailnet (`n8n.`, `pdf.example.com`), LAN | ❌ no (n8n matters) |
 | [management.md](management.md) | `management` (`~/docker/management`) | Vaultwarden, dashboards, monitoring | LAN + tailnet by port | ❌ no (Vaultwarden matters) |
 | [gaming.md](gaming.md) | `gaming` (`~/docker/gaming`) | Minecraft, Terraria, Playit | **internet** (games via Playit), LAN, tailnet | ✅ Minecraft, Terraria (inside the VM only; verified 2026-09-26) |
+| [game-streaming.md](game-streaming.md) | `gaming` (`wolf` service) | Game streaming to Moonlight (Wolf, Steam) with automatic game mode | LAN + tailnet (Moonlight, paired clients only) | ❌ no (games disk, re-downloadable) |
 | [media.md](media.md) | `media` (`~/docker/media`) | Jellyfin, *arr apps, VPN'd torrents, books | LAN + tailnet by port | not needed yet (empty library) |
 | [web-apps.md](web-apps.md) | `mush` (`~/Mush`), `portfolio` (`~/docker/portfolio`) | Mush front-end, portfolio site | portfolio: **internet** (tunnel); Mush: tailnet | source code only |
 | [../architecture/networking-and-security.md](../architecture/networking-and-security.md#21-private-https-via-nginx-proxy-tailnet-only-by-dns) | `reverse-proxy` (`~/docker/reverse-proxy`) | nginx in front of the tailnet sites | — | config is tiny; include in config backup |
@@ -59,12 +60,28 @@ The VM has two disks ([details](../architecture/host-and-vm.md#disks-and-storage
 | **n8n workflows + key** | `/docker/appdata/n8n` | boot disk |
 | Game worlds | `/srv/games/minecraft/data/world`, `/srv/games/terraria/Worlds` | boot disk |
 | Game backups | `/mnt/tank/backups/{minecraft,terraria}` | data disk |
+| Streamed games, Steam library, Wolf config | `/srv/steam` | games disk (`sdd`, not backed up) |
+| Samba drop area | `/mnt/tank/transfer` (incl. `claude/`) | data disk |
 | Media app configs | `/docker/media/config/*` | boot disk |
 | Media library (empty) | `/mnt/tank/media` | data disk |
 | Stirling settings (< 1 MB) | `/mnt/tank/stirling-pdf/extraConfigs` | data disk |
 | Ollama models (re-downloadable) | `/docker/appdata/ollama` | boot disk |
 | Named volumes (Grafana, Prometheus, Immich ML cache, Supabase config, Deno cache) | `/var/lib/docker/volumes` | boot disk |
 | Docker socket | `/var/run/docker.sock` | mounted by dozzle (ro) and homepage (**rw**) |
+
+## File sharing (Samba)
+
+Host-native Samba (Debian package, not a container) since 2026-11-23. Config `/etc/samba/smb.conf`; Debian's original kept as `smb.conf.debian-default`.
+
+| Share | Folder | For |
+|---|---|---|
+| `games` | `/srv/steam/games` (Steam in Wolf sees `/home/retro/Games`) | Non-Steam games for [game streaming](game-streaming.md) |
+| `transfer` | `/mnt/tank/transfer` | Drop area for desktop, laptop and phone. `transfer/claude` is where the owner drops files for Claude to read |
+
+- Access: one Samba user (`<user>`, password set with `smbpasswd -a <user>`), no guests, SMB3 minimum, files written as that user.
+- Network: smbd listens on all addresses (binding to `tailscale0` failed and races Tailscale at boot); `hosts allow` admits only loopback, the LAN /24 and the tailnet ranges, so the VM's public IPv6 address is refused. `nmbd` is disabled; connect by address.
+- Clients: Windows Explorer `\\<server>\transfer`, iPhone Files → *Connect to Server* `smb://<server>`, Android via a file manager with SMB.
+- `transfer` is on the HDD data disk, which is not in the VM backup: a drop area, not storage.
 
 To regenerate this table from the live system: the audit script's "Where container data lives" section ([scripts/](../scripts/README.md)).
 

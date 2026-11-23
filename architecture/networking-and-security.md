@@ -151,6 +151,7 @@ Observed with `ss -tulpn` and `docker ps` (via `scripts/audit-homelab.sh`) on 20
 | 22 | tcp | `0.0.0.0` / `[::]` | sshd | Remote dev (VS Code SSH) | Root + password auth enabled |
 | 68 | udp | `0.0.0.0` | dhclient | DHCP | Expected |
 | 111 | tcp/udp | `0.0.0.0` / `[::]` | rpcbind | NFS client support (no NFS mounts) | Disable until NFS is used |
+| 445 | tcp | `0.0.0.0` / `[::]` | smbd (Samba) | File shares `games`, `transfer` ([services](../services/README.md#file-sharing-samba)) | Login required; `hosts allow` = loopback, LAN, tailnet only |
 | 3010 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 1 (`:99`) | No auth; tailnet-only. **Only while started** (`vnc-tailscale.sh start`); off on 2026-11-03 |
 | 3011 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 2 (`:98`, second Chrome) | No auth; tailnet-only |
 | 5353 | udp | `0.0.0.0` / `[::]` | avahi-daemon | mDNS | Not needed on a server |
@@ -160,6 +161,7 @@ Observed with `ss -tulpn` and `docker ps` (via `scripts/audit-homelab.sh`) on 20
 | 9222 | tcp | `127.0.0.1` | Chrome (screen 2) | Remote debugging | Loopback only |
 | 20241 | tcp | `127.0.0.1` | cloudflared | Tunnel metrics / `/ready` | Loopback only |
 | 37700 | tcp | `127.0.0.1` | bun (claude-mem worker) | Dev tooling | Loopback only |
+| 47984, 47989, 48010 tcp · 47998–48000, 48100, 48200 udp | tcp/udp | `0.0.0.0` (host network) | wolf | Moonlight game streaming ([game-streaming](../services/game-streaming.md)) | LAN + tailnet (not forwarded on the router); streaming needs a PIN-paired client. The 47989 pairing page is plain HTTP |
 | 41641 | udp | `0.0.0.0` / `[::]` | tailscaled | WireGuard | Expected |
 | 2 × tcp | tcp | tailnet IPs | tailscaled | Tailscale internals | Tailnet only |
 | ephemeral | udp | `0.0.0.0` | playitd ×4, cloudflared ×4, avahi ×2, tailscaled ×2 | Outbound client sockets | Expected |

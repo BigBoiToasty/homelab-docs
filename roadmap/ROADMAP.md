@@ -1,6 +1,6 @@
 # Roadmap
 
-> Planned work, tech debt and wishlist for the homelab. Last updated 2026-11-03.
+> Planned work, tech debt and wishlist for the homelab. Last updated 2026-11-23.
 > Each task says **why** it matters and links to where the details live. Tick the box when done and move the line to [Done](#-done). Problems and their fixes are in the [incident log](../runbooks/incident-log.md).
 
 **Legend:** 🔴 in progress · 🟠 urgent (risk of losing data) · 🟡 soon · ⚪ someday · ✅ done
@@ -26,12 +26,13 @@ Things that can lose data or are one-line fixes.
 - [ ] Test a real sign-up on a phone off the tailnet (Turnstile in a real browser). Optional: Google sign-in (disabled on the server).
 - [ ] **Delete the old Vercel project** (`pokemush.vercel.app`) once Google lists the own domain instead, around December 2026. Until then it only redirects (308) to the own domain.
 
-## 🎮 Game streaming (next project)
+## 🎮 Game streaming (live since 2026-11-23)
 
-Play Sekiro and Ghost of Tsushima from the server on the Retroid Pocket Flip 2 (Moonlight), at home and via Tailscale. Minecraft and Terraria keep running.
+Wolf streams Steam games from the RTX to the Retroid Pocket Flip 2 (Moonlight). → [services/game-streaming.md](../services/game-streaming.md)
 
-- [ ] **Phase A:** a games disk, a `game-mode` switch that pauses Ollama/n8n/Stirling/Immich ML, Wolf (Games on Whales), Moonlight on the Retroid.
-- [ ] **Phase B:** RAM upgrade. Host has 32 GB since 2026-10-10 (4 × 8 GB DDR4). VM 22 GB / 8 vCPU since 2026-10-11. Still to do: Steam for the big games.
+- [ ] Test streaming away from home (Tailscale on the Retroid).
+- [ ] Try the Shadow of the Colossus PS4 port (Windows build) under Proton, from `/srv/steam/games`.
+- [ ] Optional: FileBrowser for browser uploads, if Samba isn't enough.
 
 ## 🟡 Mid-term infrastructure upgrades
 
@@ -52,6 +53,8 @@ Play Sekiro and Ghost of Tsushima from the server on the Retroid Pocket Flip 2 (
 
 ## ✅ Done
 
+- ✅ Game streaming: Wolf + Moonlight on the Retroid, 300 GiB games disk with Backup off, automatic game mode that frees the GPU, Slay the Spire 2 at 1080p60 (2026-11-23). → [game-streaming](../services/game-streaming.md)
+- ✅ Samba shares `games` and `transfer` (LAN + tailnet, login required) (2026-11-23). → [services](../services/README.md#file-sharing-samba)
 - ✅ Desktop power control: `desktop-llm` wakes the desktop from sleep (Wake-on-LAN), starts LM Studio and loads Qwen; `desktop-llm sleep` puts it back to sleep.
 - ✅ Monitoring alerts to Discord `#homelab`: a server-health script, plus Uptime-Kuma restored with 22 monitors; Kuma and Jellyfin added to the nightly dumps (2026-10-13).
 - ✅ Media apps' pre-Sep-8 settings restored and fixed for the current setup; logins off except Kavita (2026-10-12).

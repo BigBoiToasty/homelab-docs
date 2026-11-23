@@ -28,7 +28,7 @@ One VM runs all the Docker containers, rather than one VM or LXC per service. Th
 | Network | Onboard Intel NIC `nic0` (driver `e1000e`), bridged as `vmbr0`; the only NIC and there is no free PCIe slot for another. TSO/GSO/GRO offloads off since 2026-11-05 to stop "Hardware Unit Hang" freezes: `post-up /usr/sbin/ethtool -K nic0 tso off gso off gro off` under `iface nic0` in `/etc/network/interfaces` ([incident](../runbooks/incident-log.md#2026-11-04--host-nic-froze-everything-lost-internet-)) |
 | GPU | NVIDIA RTX 2060 SUPER 8 GB, PCIe passthrough to VM 100 (`vfio-pci` on the host) |
 | Metrics | `prometheus-node-exporter` (Debian package) on port 9100 since 2026-10-25: CPU temperatures, ZFS pool state, host disks and systemd units; scraped by Prometheus on the VM as job `pve-host` ([management](../services/management.md)) |
-| Backup jobs | VM 100 nightly at 05:00 to `hddpool-backups`, boot disk only (see [below](#vm-100-backup)). The photo-copy disk (`scsi2`) has *Backup* unchecked |
+| Backup jobs | VM 100 nightly at 05:00 to `hddpool-backups`, boot disk only (see [below](#vm-100-backup)). The photo-copy disk (`scsi2`) and the games disk (`scsi3`) have *Backup* unchecked |
 
 Host RAM: 32 GB (4 × 8 GB DDR4) since 2026-10-10. VM 22 GB since 2026-10-11 (was 11), leaving ~10 GB for Proxmox, the ZFS read cache (ARC, Proxmox default cap 10 %) and the nightly backup. With the GPU passed through, all of the VM's RAM is locked on the host at all times; it can't be lent back.
 
@@ -131,6 +131,7 @@ flowchart LR
 - **Boot disk `sda` (502 GB, 15 % used):** OS, Docker, all databases, app configs, game worlds, swap. It grew from 102 GB after the first inspection, so the old "88 % full" problem is gone.
 - **Data disk `sdb` (1.5 TB, ext4 with `discard`, mounted at `/mnt/tank` by UUID with `nofail`, created 2026-09-24):** the `sda`/`sdb` names can swap between boots, so fstab never uses them ([incident 2026-10-05](../runbooks/incident-log.md#2026-10-05--vm-stuck-in-emergency-mode-after-reboot-)). a virtual disk on **hddpool** (the HDDs), confirmed by the owner. Holds bulk files: Immich photos, Stirling data, media, and the in-VM backups.
 - **Photo-copy disk `sdc` (150 GB, ext4 with `discard`, mounted at `/mnt/photo-copy` by UUID with `nofail`, added 2026-10-04):** a virtual disk on **fastpool** (the SSDs) that holds only the nightly copy of the Immich photos ([nightly photo copy](../runbooks/maintenance.md#nightly-immich-photo-copy)). Its *Backup* box is unchecked in Proxmox, so the nightly VM backup doesn't grow by 48 GB.
+- **Games disk `sdd` (300 GiB, ext4 with `discard`, SSD emulation, mounted at `/srv/steam` by UUID with `nofail`, added 2026-11-23):** a virtual disk on **fastpool** (`scsi3`) for streamed games, Steam and Wolf's state ([game streaming](../services/game-streaming.md)). *Backup* unchecked: everything on it can be re-downloaded or re-paired.
 - **Not attached as datasets:** `hddpool/media`, `hddpool/backups`, `fastpool/photos`, `fastpool/appdata`. Media and backups already live on the HDDs through `sdb`, so that goal is met. There are no ZFS/NFS mounts inside the VM. `/mnt/media` and `/mnt/photos` are empty folders on the boot disk, prepared but never used.
 
 Which path belongs to which app: [services/README.md → Where data lives](../services/README.md#where-data-lives).
