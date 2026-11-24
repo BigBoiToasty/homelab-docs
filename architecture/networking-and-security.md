@@ -157,7 +157,7 @@ Observed with `ss -tulpn` and `docker ps` (via `scripts/audit-homelab.sh`) on 20
 | 3010 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 1 (`:99`) | No auth; tailnet-only. **Only while started** (`vnc-tailscale.sh start`); off on 2026-11-03 |
 | 3011 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 2 (`:98`, second Chrome) | No auth; tailnet-only |
 | 5353 | udp | `0.0.0.0` / `[::]` | avahi-daemon, wolf | mDNS (Wolf announces itself to Moonlight) | avahi not needed on a server |
-| 5900 | tcp | `[::]` (every IPv6 address, including the public one) | x11vnc `-nopw` (screen 2's process) | Unwanted extra listener: screen 2's x11vnc opens it despite `-noipv6`. Screen 1 uses 5900 too when started | **No password, reachable on the public IPv6 address** (finding 9) |
+| 5900 | tcp | tailnet IP only | x11vnc `-nopw` | Raw VNC to screen 1 (`:99`) | No password; tailnet-only. Only while started |
 | 5901 | tcp | tailnet IP only | x11vnc `-nopw` | Raw VNC to screen 2 (`:98`) | No password; tailnet-only |
 | 8765 | tcp | `172.22.0.1` (server-net gateway) | python3 (private listener) | n8n pings it after a workflow run | Docker network only; token required |
 | 9222 | tcp | `127.0.0.1` | Chrome (screen 2) | Remote debugging | Loopback only |
@@ -232,7 +232,7 @@ Internal-only (exposed, not published): node_exporter `9100`, nvidia-exporter `9
 | 6 | Accepted | `.env` files are mode `644` | Only root and the owner log in (owner, 2026-10-04). |
 | 7 | Low | No `unattended-upgrades` | Update monthly (`apt update && apt full-upgrade`). |
 | 8 | Low | avahi and rpcbind listening with no consumer | `systemctl disable --now avahi-daemon rpcbind`. |
-| 9 | **High** (open, 2026-11-23) | Screen 2's `x11vnc` also listens on `[::]:5900` with no password, despite `-noipv6`. It answers on the VM's public IPv6 address (tested from the VM); whether the router lets inbound IPv6 in is unverified. LAN IPv4 is refused | Short term: `ip6tables -I INPUT -i enp6s18 -p tcp --dport 5900 -j DROP`. Fix: start x11vnc with `-rfbportv6 -1` (or bind it with `-listen6`) in `agent-chrome`, then restart screen 2 |
+| 9 | ✅ Fixed 2026-11-23 | Screen 2's `x11vnc` also listened on `[::]:5900` with no password (despite `-noipv6`), reachable on the VM's public IPv6 address | `agent-chrome` now starts x11vnc with `-rfbportv6 -1`; nothing listens on 5900 unless screen 1 is started |
 | 10 | Medium (unverified) | IPv6 has no NAT: every port published on `[::]` (most apps, Samba, Wolf) is reachable on the VM's public IPv6 address unless the router's IPv6 firewall blocks inbound traffic. The VM's own IPv6 `INPUT` policy is `ACCEPT` | Check the router blocks unsolicited inbound IPv6 (most do by default). If not: an `ip6tables` rule on `enp6s18` allowing only established traffic |
 | 11 | Accepted | `wolf` mounts the Docker socket read-write and `/dev`, on the host network (root-equivalent if compromised); its pairing page on 47989 is plain HTTP | Needed to start app containers and virtual gamepads. Reachable only from the LAN and tailnet, and streaming needs a PIN-paired client |
 

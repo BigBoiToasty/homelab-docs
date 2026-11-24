@@ -77,7 +77,7 @@ Details: [architecture/networking-and-security.md](architecture/networking-and-s
 | Memory | 🟡 ~6 GB available, swap 5 / 8 GB | 22 GB VM; swap creeps up with Chrome and long Claude sessions |
 | Backups | 🟡 on-site only | Nightly VM backup (05:00), app database dumps (04:40), photo copy on fastpool (04:10), game worlds; **nothing off-site**; no test restore yet |
 | Drives | 🟠 `sdj` due for replacement | Pending sectors rose again; hddpool is raidz1 ([incident log](runbooks/incident-log.md)) |
-| Public exposure | 🔴 one open hole | VNC 5900 answers on the public IPv6 address ([finding 9](architecture/networking-and-security.md#62-findings-and-recommended-fixes)). Otherwise: portfolio, Mush + its API (Cloudflare Tunnel), game servers (no whitelist/password) |
+| Public exposure | 🟡 small | Portfolio, Mush + its API (Cloudflare Tunnel), game servers (no whitelist/password) |
 | GPU | 🟢 in use | ~6 of 8 GB VRAM: Ollama, Jellyfin, Whisper when used; game mode frees it while streaming; driver 615 |
 | Updates | 🟢 kernel 6.1.0-53 running | No automatic updates |
 

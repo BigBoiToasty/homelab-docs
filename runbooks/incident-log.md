@@ -6,10 +6,10 @@ Everything that has gone wrong, newest first: what it looked like, why it happen
 
 ---
 
-### 2026-11-23 · VNC open on the public IPv6 address 🟡
+### 2026-11-23 · VNC open on the public IPv6 address ✅
 - **Symptom:** the audit showed `x11vnc` listening on `[::]:5900` with no password. A test from the VM to its own public IPv6 address got a VNC greeting (`RFB 003.008`). LAN IPv4 on 5900 is refused.
 - **Cause:** screen 2's `x11vnc` (started 2026-11-07 by `agent-chrome`, `-rfbport 5901 -listen <tailnet-ip> -noipv6`) still opens an IPv6 listener on the default port 5900. It shows that Chrome's screen.
-- **Fix:** open. See [finding 9](../architecture/networking-and-security.md#62-findings-and-recommended-fixes). Whether the router lets inbound IPv6 in is unverified.
+- **Fix (same day):** `agent-chrome` now starts x11vnc with `-rfbportv6 -1`, and only the VNC unit was restarted (Chrome kept running). Port 5900 is closed; screen 2 still works on 5901 and noVNC on 3011. Whether it was reachable from outside depended on the router's IPv6 firewall, which wasn't checked.
 - **If it comes back:** `ss -tlnp | grep 590`; nothing should listen on `[::]` or `0.0.0.0`.
 
 ### 2026-11-23 · Terraria restarts itself all day 🟡
