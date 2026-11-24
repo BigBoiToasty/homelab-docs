@@ -78,7 +78,7 @@ Wolf's container images (wolf, wolf-ui, steam, ~15 GB) are in `/var/lib/docker` 
 | Game | Result (2026-11-23) |
 |---|---|
 | Slay the Spire 2 (native Linux) | Smooth at 1080p60. GPU 20 %, NVENC 6 % |
-| Inscryption (GOG, Proton Experimental) | Works with a Steam Input mouse layout (above). Its start screen is a play icon that needs a click |
+| Inscryption (GOG, Proton Experimental) | Plays well with a Steam Input mouse layout (above). Its start screen is a play icon that needs a click |
 | Shadow of the Colossus (PS4 port AjncSystem/ShadowOfTheColossus-PC v0.76.2, Proton 11.0) | Runs, but **16–26 FPS** with constant hitches: the 4-core i3-12100 is the limit (GPU ~40 %). Installed in `/srv/steam/games/{SotC-PC,CUSA08034}`; retest when the port gets faster |
 
 Expect heavier PC games (Sekiro, Elden Ring) to be CPU-bound too; the VM shares the i3's 8 threads with every other container.
