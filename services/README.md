@@ -69,7 +69,7 @@ The VM has four virtual disks ([details](../architecture/host-and-vm.md#disks-an
 | Stirling settings (< 1 MB) | `/mnt/tank/stirling-pdf/extraConfigs` | data disk |
 | Ollama models (re-downloadable) | `/docker/appdata/ollama` | boot disk |
 | Named volumes (Grafana, Prometheus, Immich ML cache, Supabase config, Deno cache) | `/var/lib/docker/volumes` | boot disk |
-| Docker socket | `/var/run/docker.sock` | mounted by dozzle (ro) and homepage (**rw**) |
+| Docker socket | `/var/run/docker.sock` | mounted by dozzle (ro), homepage (**rw**) and wolf (rw, needed to start app containers) |
 
 ## File sharing (Samba)
 

@@ -6,6 +6,18 @@ Everything that has gone wrong, newest first: what it looked like, why it happen
 
 ---
 
+### 2026-11-23 · VNC open on the public IPv6 address 🟡
+- **Symptom:** the audit showed `x11vnc` listening on `[::]:5900` with no password. A test from the VM to its own public IPv6 address got a VNC greeting (`RFB 003.008`). LAN IPv4 on 5900 is refused.
+- **Cause:** screen 2's `x11vnc` (started 2026-11-07 by `agent-chrome`, `-rfbport 5901 -listen <tailnet-ip> -noipv6`) still opens an IPv6 listener on the default port 5900. It shows that Chrome's screen.
+- **Fix:** open. See [finding 9](../architecture/networking-and-security.md#62-findings-and-recommended-fixes). Whether the router lets inbound IPv6 in is unverified.
+- **If it comes back:** `ss -tlnp | grep 590`; nothing should listen on `[::]` or `0.0.0.0`.
+
+### 2026-11-23 · Terraria restarts itself all day 🟡
+- **Symptom:** `terraria` has restarted 791 times since it was created; 30–70 times a day since at least 2026-11-16 (Docker log: `restarting container ... exitCode=0`). The log shows no crash and no "Saving before exit", so progress since the last autosave is lost each time, and players are dropped.
+- **Cause:** not found yet. Exit code 0 means the server quits on its own rather than crashing. Suspects: its console reading end-of-input, or the TCP checks from Uptime-Kuma / Playit.
+- **Not caught by alerts:** the container is back up within seconds, so neither Uptime-Kuma nor `homelab-alerts` see it down.
+- **If it comes back:** `docker inspect terraria -f '{{.RestartCount}}'` and `journalctl -u docker | grep 'restarting container' | grep -c terraria`.
+
 ### 2026-11-04 · Host NIC froze, everything lost internet 🟡
 - **Symptom:** from about 22:45 the VM had no internet: Tailscale lost its relays and control server ("no route to host"), remote access died, and every container lost DNS (the VM resolves through Tailscale's `100.100.100.100`). The router and the internet were fine; the desktop on its own cable worked the whole time. The VM could still reach the Proxmox host over the internal bridge.
 - **Cause:** the host's onboard Intel NIC (`nic0`, `e1000e`) hit the known `Detected Hardware Unit Hang` bug. Its transmit side jammed with the link still up, so nothing noticed or recovered: `nic0` sent 0 bytes/s from 22:52 to 00:36 while receive drops climbed. A brief internet blip at 02:25 the same day may have been an early sign.

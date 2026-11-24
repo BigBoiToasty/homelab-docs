@@ -7,7 +7,7 @@
 | Layer | Implementation | Address space | Who can reach it |
 |---|---|---|---|
 | Physical / LAN | Proxmox bridge → VM NIC `enp6s18` (virtio), DHCP | `192.168.x.x/24` + SLAAC IPv6 | Any LAN device |
-| Overlay | `tailscaled` 1.102.2, interface `tailscale0`, MagicDNS on, not an exit node, no `serve`/`funnel` | `100.x.x.x/32`, `fd7a:115c:a1e0::/48` | Devices on the tailnet (5 peers, 4 online) |
+| Overlay | `tailscaled` 1.104.5, interface `tailscale0`, MagicDNS on, not an exit node, no `serve`/`funnel` | `100.x.x.x/32`, `fd7a:115c:a1e0::/48` | Devices on the tailnet (4 peers, 3 online on 2026-11-23) |
 | Private HTTPS (tailnet) | **`nginx-proxy` container** (`nginx:alpine`, `reverse-proxy` stack) publishing `:80/:443`; certs from host certbot mounted read-only | Public DNS A records for the tailnet sites (§2.1) point at the VM's **Tailscale IP** (no AAAA). No router port-forward: the home IP does not answer on 443 | Tailnet devices (and the LAN by IP) only. From the internet the names resolve to an unroutable 100.x address |
 | Public ingress (HTTP) | **`cloudflared`** systemd service, remotely managed tunnel (token file), 4 edge connections | Apex `example.com` → `portfolio-web` :8090; `mush.example.com` → `mush-frontend` :8085; `supabase.example.com` → Kong :8000 for API paths only (since 2026-10-11) | **Internet** |
 | Public ingress (games) | Playit.gg agents (outbound UDP tunnel, no port-forward) | Relay-assigned public endpoints | Internet |
@@ -56,7 +56,7 @@ How it is wired:
 | Property | Value |
 |---|---|
 | Service | `cloudflared.service` (systemd, enabled), binary `/usr/local/bin/cloudflared` |
-| Version | 2026.9.1. The daemon itself logs that 2026.9.3 is available; `cloudflared-update.timer` exists but is **disabled** |
+| Version | 2026.9.3; the daemon logs that 2026.11.1 is available. `cloudflared-update.timer` exists but is **disabled** |
 | Mode | Remotely managed: token read from a token file (`--token-file`), not on the command line |
 | Ingress rules | Defined in the Cloudflare dashboard (not visible on the VM). Since 2026-10-11: apex → `http://localhost:8090`; `mush` → `http://localhost:8085`; `supabase` with path regex `^/(auth\|rest\|storage\|realtime)/v1/` → `http://localhost:8000`; everything else → 404. Verified from outside 2026-10-11: Mush 200, `supabase/` 404 (Studio hidden), `/rest/v1/` 401 without a key, sign-up without a Turnstile token refused, realtime websocket 101 |
 | Health | `/ready` on `127.0.0.1:20241` reports 4 ready connections |
@@ -77,7 +77,7 @@ Everything else, including the remaining nginx vhosts, resolves to the Tailscale
 flowchart TB
     subgraph TAILNET["<tailnet>.ts.net (MagicDNS)"]
         VM["debian-docker<br/>100.x.x.x"]
-        P["5 peers (4 online)"]
+        P["4 peers"]
     end
     P <-->|WireGuard, direct or DERP| VM
     VM -->|"any 0.0.0.0-published port<br/>e.g. jellyfin:8096, grafana:3005"| DOCKER["Docker published ports"]
@@ -128,9 +128,10 @@ Secrets involved: `WIREGUARD_PRIVATE_KEY=<YOUR_SECRET>` and `WIREGUARD_ADDRESSES
 
 | Network | Driver | Subnet | Members | Purpose |
 |---|---|---|---|---|
-| `server-net` (external, pre-created) | bridge | `172.22.x.x/16` | 20: all of `ai-tools`, `gaming` (except playit), `media`, `management` | Single flat service network so Homepage, Prometheus, the *arr apps and n8n resolve each other by container name |
+| `server-net` (external, pre-created) | bridge | `172.22.x.x/16` | 21: all of `ai-tools`, `gaming` (except playit and wolf), `media`, `management` | Single flat service network so Homepage, Prometheus, the *arr apps and n8n resolve each other by container name |
 | `supabase_default` | bridge | `172.18.x.x/16` | 11 | Supabase internal mesh; only Kong, Studio and the pooler publish ports |
 | `immich_default` | bridge | `172.21.x.x/16` | 4 | Immich server, ML, Postgres, Valkey |
+| (private app) | bridge | `172.24.x.x/16` | 2 | private app |
 | `mush_default` | bridge | `172.19.x.x/16` | 1 | mush-frontend |
 | `portfolio_default` | bridge | `172.20.x.x/16` | 1 | portfolio-web |
 | `reverse-proxy_default` | bridge | `172.23.x.x/16` | 1 | nginx-proxy; reaches upstreams via the host gateway |
@@ -143,7 +144,7 @@ Cross-network communication goes through host-published ports, never shared netw
 
 ## 5. Port matrix
 
-Observed with `ss -tulpn` and `docker ps` (via `scripts/audit-homelab.sh`) on 2026-11-03. "Bind" is the host address; `0.0.0.0` means reachable from the LAN **and** the tailnet.
+Observed with `ss -tulpn` and `docker ps` (via `scripts/audit-homelab.sh`) on 2026-11-23. "Bind" is the host address; `0.0.0.0` means reachable from the LAN **and** the tailnet.
 
 ### 5.1 Host-native listeners
 
@@ -152,11 +153,11 @@ Observed with `ss -tulpn` and `docker ps` (via `scripts/audit-homelab.sh`) on 20
 | 22 | tcp | `0.0.0.0` / `[::]` | sshd | Remote dev (VS Code SSH) | Root + password auth enabled |
 | 68 | udp | `0.0.0.0` | dhclient | DHCP | Expected |
 | 111 | tcp/udp | `0.0.0.0` / `[::]` | rpcbind | NFS client support (no NFS mounts) | Disable until NFS is used |
-| 445 | tcp | `0.0.0.0` / `[::]` | smbd (Samba) | File shares `games`, `transfer` ([services](../services/README.md#file-sharing-samba)) | Login required; `hosts allow` = loopback, LAN, tailnet only |
+| 139, 445 | tcp | `0.0.0.0` / `[::]` | smbd (Samba) | File shares `games`, `transfer` ([services](../services/README.md#file-sharing-samba)) | Login required; `hosts allow` = loopback, LAN, tailnet only |
 | 3010 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 1 (`:99`) | No auth; tailnet-only. **Only while started** (`vnc-tailscale.sh start`); off on 2026-11-03 |
 | 3011 | tcp | tailnet IP only | websockify / noVNC | Browser VNC for screen 2 (`:98`, second Chrome) | No auth; tailnet-only |
-| 5353 | udp | `0.0.0.0` / `[::]` | avahi-daemon | mDNS | Not needed on a server |
-| 5900 | tcp | tailnet IP + `[::1]` | x11vnc `-nopw` | Raw VNC to screen 1 (`:99`) | No password; tailnet-only. Only while started |
+| 5353 | udp | `0.0.0.0` / `[::]` | avahi-daemon, wolf | mDNS (Wolf announces itself to Moonlight) | avahi not needed on a server |
+| 5900 | tcp | `[::]` (every IPv6 address, including the public one) | x11vnc `-nopw` (screen 2's process) | Unwanted extra listener: screen 2's x11vnc opens it despite `-noipv6`. Screen 1 uses 5900 too when started | **No password, reachable on the public IPv6 address** (finding 9) |
 | 5901 | tcp | tailnet IP only | x11vnc `-nopw` | Raw VNC to screen 2 (`:98`) | No password; tailnet-only |
 | 8765 | tcp | `172.22.0.1` (server-net gateway) | python3 (private listener) | n8n pings it after a workflow run | Docker network only; token required |
 | 9222 | tcp | `127.0.0.1` | Chrome (screen 2) | Remote debugging | Loopback only |
@@ -216,7 +217,7 @@ Internal-only (exposed, not published): node_exporter `9100`, nvidia-exporter `9
 - Torrent traffic is namespace-isolated behind a WireGuard kill switch.
 - Tailscale provides authenticated remote access without opening SSH to the internet; the watchdog self-heals the daemon.
 - Supabase Studio is loopback-only and no longer publicly routed.
-- Dozzle mounts the Docker socket read-only; no container runs `--privileged`.
+- Dozzle mounts the Docker socket read-only; no container runs `--privileged` (Wolf gets its devices one by one).
 - The docs repo `.gitignore` excludes `.env`, `*.key`, `*.pem`, `secrets/`, `*.log` and audit reports.
 
 ### 6.2 Findings and recommended fixes
@@ -226,11 +227,14 @@ Internal-only (exposed, not published): node_exporter `9100`, nvidia-exporter `9
 | 1 | Accepted | `sshd` allows root login with a password (no SSH keys) | The Proxmox console is an equal way in, and both are reachable only from the family LAN or Tailscale (Google 2FA) (owner, 2026-10-05). Proxmox 2FA also declined: only the owner and family are on the tailnet (owner, 2026-10-06). Keep the Proxmox and VM root passwords strong and different. |
 | 2 | Accepted (partly fixed 2026-11-03) | No host firewall; apps listen on the LAN | Kept on purpose: the LAN is the way back in if Tailscale breaks (SSH, Proxmox UI) and media apps/Grafana are used there. Taken off the LAN on 2026-11-03: Vaultwarden, n8n, Ollama, Dozzle, Prometheus, the Supabase pooler and Minecraft RCON. For more: guest Wi-Fi for visitors, or bind to `172.17.0.1` (nginx-fronted) / `127.0.0.1` (used only on the VM). |
 | 3 | ✅ Fixed 2026-11-03 | n8n listened on `0.0.0.0:5678` (reachable from the LAN) | Now `172.17.0.1:5678`: only through nginx (tailnet) and from the VM. |
-| 4 | Medium | `homepage` mounts the Docker socket **read-write** | Add `:ro`. |
+| 4 | Medium | `homepage` mounts the Docker socket **read-write** (`wolf` too, but it needs it: finding 11) | Add `:ro` for homepage. |
 | 5 | Medium | Secrets written literally in compose files: Gluetun `WIREGUARD_PRIVATE_KEY` (`media`), Minecraft/mc-backup `RCON_PASSWORD` and Playit `SECRET_KEY` (`gaming`) | Move to each project's `.env`, reference as `${VAR}`. |
 | 6 | Accepted | `.env` files are mode `644` | Only root and the owner log in (owner, 2026-10-04). |
 | 7 | Low | No `unattended-upgrades` | Update monthly (`apt update && apt full-upgrade`). |
 | 8 | Low | avahi and rpcbind listening with no consumer | `systemctl disable --now avahi-daemon rpcbind`. |
+| 9 | **High** (open, 2026-11-23) | Screen 2's `x11vnc` also listens on `[::]:5900` with no password, despite `-noipv6`. It answers on the VM's public IPv6 address (tested from the VM); whether the router lets inbound IPv6 in is unverified. LAN IPv4 is refused | Short term: `ip6tables -I INPUT -i enp6s18 -p tcp --dport 5900 -j DROP`. Fix: start x11vnc with `-rfbportv6 -1` (or bind it with `-listen6`) in `agent-chrome`, then restart screen 2 |
+| 10 | Medium (unverified) | IPv6 has no NAT: every port published on `[::]` (most apps, Samba, Wolf) is reachable on the VM's public IPv6 address unless the router's IPv6 firewall blocks inbound traffic. The VM's own IPv6 `INPUT` policy is `ACCEPT` | Check the router blocks unsolicited inbound IPv6 (most do by default). If not: an `ip6tables` rule on `enp6s18` allowing only established traffic |
+| 11 | Accepted | `wolf` mounts the Docker socket read-write and `/dev`, on the host network (root-equivalent if compromised); its pairing page on 47989 is plain HTTP | Needed to start app containers and virtual gamepads. Reachable only from the LAN and tailnet, and streaming needs a PIN-paired client |
 
 Fixed findings are in the roadmap's [Done list](../roadmap/ROADMAP.md#-done) and the [incident log](../runbooks/incident-log.md).
 
