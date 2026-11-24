@@ -72,7 +72,7 @@ Details: [architecture/networking-and-security.md](architecture/networking-and-s
 
 | | Status | Notes |
 |---|---|---|
-| Containers | 🟡 43/44 running | qBittorrent stopped on purpose until Mullvad is renewed; Terraria restarts itself 30–70 times a day ([incident log](runbooks/incident-log.md)) |
+| Containers | 🟢 42/44 running | Stopped on purpose: qBittorrent until Mullvad is renewed; Terraria since 2026-11-23 (it restarted itself all day, nobody plays) |
 | Disk | 🟢 boot 26 %, data 4 %, games 13 % | 502 GB boot, 1.5 TB data, 150 GB photo copy, 300 GiB games |
 | Memory | 🟡 ~6 GB available, swap 5 / 8 GB | 22 GB VM; swap creeps up with Chrome and long Claude sessions |
 | Backups | 🟡 on-site only | Nightly VM backup (05:00), app database dumps (04:40), photo copy on fastpool (04:10), game worlds; **nothing off-site**; no test restore yet |

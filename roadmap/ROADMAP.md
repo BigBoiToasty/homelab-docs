@@ -13,7 +13,7 @@ Things that can lose data or are one-line fixes.
 
 - [ ] **Close VNC port 5900 on IPv6**: screen 2's x11vnc answers on the public IPv6 address with no password. → [finding 9](../architecture/networking-and-security.md#62-findings-and-recommended-fixes)
 - [ ] **Check the router blocks inbound IPv6**: everything published on `[::]` depends on it. → [finding 10](../architecture/networking-and-security.md#62-findings-and-recommended-fixes)
-- [ ] **Find why Terraria restarts 30–70 times a day** (exit 0, no save). → [incident log](../runbooks/incident-log.md)
+- [ ] **Terraria is stopped** (it restarted itself 30–70 times a day). Only if someone wants to play: find the cause, start it, remove `container:terraria` from the alert silence list, un-pause its Kuma monitor. → [incident log](../runbooks/incident-log.md)
 - [ ] **Replace HDD `sdj`** in hddpool: pending sectors rose again (1 → 2) and it has 1 offline uncorrectable. hddpool is raidz1, so this disk is its only spare margin. → [incident-log](../runbooks/incident-log.md#2026-10-26--hdd-sdj-pending-sectors-rose-again-)
 - [ ] **Reseat the 256 GB M.2 SSD in the Proxmox host** (connection errors; flash healthy), then recheck its SMART counters. → [host-and-vm.md](../architecture/host-and-vm.md#proxmox-host)
 - [ ] **Off-site copy** of the photos, database dumps and secrets (e.g. Backblaze B2).
