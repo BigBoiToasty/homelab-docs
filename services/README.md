@@ -1,26 +1,28 @@
 # Services
 
-> Everything that runs in Docker on VM 100, grouped by Compose project. Last verified 2026-11-03: **42 containers, 10 projects**, Docker Engine 29.8.2, Compose 5.6.0.
+> Everything that runs in Docker on VM 100, grouped by Compose project. On 2026-11-23: **44 containers, 10 projects** (plus the app containers Wolf starts on demand), Docker Engine 29.8.2, Compose 5.6.0.
 > Each project has its own page. This page is the overview: what exists, who can reach it, how memory is shared, and where data lives.
 
 ## At a glance
 
 | Page | Compose project (folder) | What it's for | Reachable from | Backed up? |
 |---|---|---|---|---|
-| [immich.md](immich.md) | `immich` (`~/docker/immich`) | Photo library | tailnet (`immich.example.com`), LAN | ❌ **no** (47 GB + DB) |
-| [supabase.md](supabase.md) | `supabase` (`~/docker/supabase-service`) | Database/auth backend for Mush | tailnet (`supabase.example.com`), LAN | ❌ no |
-| [ai-tools.md](ai-tools.md) | `ai-tools` (`~/docker/ai-tools`) | n8n automations, Ollama LLM, Stirling-PDF | tailnet (`n8n.`, `pdf.example.com`), LAN | ❌ no (n8n matters) |
-| [management.md](management.md) | `management` (`~/docker/management`) | Vaultwarden, dashboards, monitoring | LAN + tailnet by port | ❌ no (Vaultwarden matters) |
-| [gaming.md](gaming.md) | `gaming` (`~/docker/gaming`) | Minecraft, Terraria, Playit | **internet** (games via Playit), LAN, tailnet | ✅ Minecraft, Terraria (inside the VM only; verified 2026-09-26) |
+| [immich.md](immich.md) | `immich` (`~/docker/immich`) | Photo library | tailnet (`immich.example.com`), LAN | ✅ DB dumped nightly; photos copied nightly to another disk |
+| [supabase.md](supabase.md) | `supabase` (`~/docker/supabase-service`) | Database/auth backend for Mush | **internet** (API paths, tunnel), tailnet (`studio.example.com`), LAN | ✅ nightly dump + VM backup |
+| [ai-tools.md](ai-tools.md) | `ai-tools` (`~/docker/ai-tools`) | n8n automations, Ollama LLM, Stirling-PDF | tailnet (`n8n.`, `pdf.example.com`), LAN | ✅ n8n nightly dump + VM backup |
+| [management.md](management.md) | `management` (`~/docker/management`) | Vaultwarden, dashboards, monitoring | LAN + tailnet by port | ✅ Vaultwarden + Uptime-Kuma nightly dumps, VM backup |
+| [gaming.md](gaming.md) | `gaming` (`~/docker/gaming`) | Minecraft, Terraria, Playit | **internet** (games via Playit), LAN, tailnet | ✅ worlds daily (inside the VM) + VM backup |
 | [game-streaming.md](game-streaming.md) | `gaming` (`wolf` service) | Game streaming to Moonlight (Wolf, Steam) with automatic game mode | LAN + tailnet (Moonlight, paired clients only) | ❌ no (games disk, re-downloadable) |
-| [media.md](media.md) | `media` (`~/docker/media`) | Jellyfin, *arr apps, VPN'd torrents, books | LAN + tailnet by port | not needed yet (empty library) |
-| [web-apps.md](web-apps.md) | `mush` (`~/Mush`), `portfolio` (`~/docker/portfolio`) | Mush front-end, portfolio site | portfolio: **internet** (tunnel); Mush: tailnet | source code only |
+| [media.md](media.md) | `media` (`~/docker/media`) | Jellyfin, *arr apps, VPN'd torrents, books | LAN + tailnet by port | ✅ configs in the VM backup (library empty) |
+| [web-apps.md](web-apps.md) | `mush` (`~/Mush`), `portfolio` (`~/docker/portfolio`) | Mush front-end, portfolio site | **internet** (tunnel) | source on GitHub |
 | [../architecture/networking-and-security.md](../architecture/networking-and-security.md#21-private-https-via-nginx-proxy-tailnet-only-by-dns) | `reverse-proxy` (`~/docker/reverse-proxy`) | nginx in front of the tailnet sites | — | config is tiny; include in config backup |
 
 "Reachable from" in plain terms:
 - **internet**: anyone in the world.
 - **tailnet**: your devices with Tailscale on; the `*.example.com` names point at the server's Tailscale IP.
 - **LAN**: devices on your home network, using the server's IP and port.
+
+Nothing is copied off-site yet ([roadmap](../roadmap/ROADMAP.md)).
 
 ## Memory budget (22 GB VM)
 
@@ -49,18 +51,18 @@ Past memory problems (2026-09-25, 2026-10-03) and their fixes: [incident log](..
 
 ## Where data lives
 
-The VM has two disks ([details](../architecture/host-and-vm.md#disks-and-storage)). **Bold** = irreplaceable. Everything on the boot disk is in the nightly VM backup, and the bold databases are also dumped nightly ([app dumps](../runbooks/maintenance.md#nightly-app-database-dumps)). The Immich photos still have no second copy.
+The VM has four virtual disks ([details](../architecture/host-and-vm.md#disks-and-storage)). **Bold** = irreplaceable. Everything on the boot disk is in the nightly VM backup, and the bold databases are also dumped nightly ([app dumps](../runbooks/maintenance.md#nightly-app-database-dumps)). The Immich photos are copied nightly to the photo-copy disk.
 
 | Data | Path | Disk |
 |---|---|---|
-| **Immich photos** | `/mnt/tank/immich` | data disk (`sdb`, 1.5 TB) |
-| **Immich database** | `~/docker/immich/postgres` | boot disk (`sda`) |
+| **Immich photos** | `/mnt/tank/immich` | data disk (1.5 TB) |
+| **Immich database** | `~/docker/immich/postgres` | boot disk |
 | **Supabase database + files** | `~/docker/supabase-service/volumes/{db/data,storage}` | boot disk |
 | **Vaultwarden vault** | `/docker/media/config/vaultwarden` | boot disk |
 | **n8n workflows + key** | `/docker/appdata/n8n` | boot disk |
 | Game worlds | `/srv/games/minecraft/data/world`, `/srv/games/terraria/Worlds` | boot disk |
 | Game backups | `/mnt/tank/backups/{minecraft,terraria}` | data disk |
-| Streamed games, Steam library, Wolf config | `/srv/steam` | games disk (`sdd`, not backed up) |
+| Streamed games, Steam library, Wolf config | `/srv/steam` | games disk (not backed up) |
 | Samba drop area | `/mnt/tank/transfer` (incl. `claude/`) | data disk |
 | Media app configs | `/docker/media/config/*` | boot disk |
 | Media library (empty) | `/mnt/tank/media` | data disk |
@@ -89,7 +91,6 @@ To regenerate this table from the live system: the audit script's "Where contain
 
 - `/etc/docker/daemon.json` registers the `nvidia` runtime and rotates container logs (`max-size 10m`, `max-file 3`). Containers pick up the log setting when they're recreated.
 - NVIDIA container toolkit 1.20.1, driver 615. Containers get the GPU through the toolkit. If it's missing, GPU containers fail to start with `could not select device driver "nvidia"` ([ai-tools](ai-tools.md#ollama-on-the-gpu)).
-- 38 images (38.1 GB, nothing to prune). Named volumes use 1.05 GB.
 - Only Supabase and Immich pin image versions; everything else uses `:latest`, so updates happen whenever you `docker compose pull`.
 
 ## Leftovers on disk (safe to delete after a look)

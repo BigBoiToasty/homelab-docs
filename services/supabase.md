@@ -1,6 +1,6 @@
 # Supabase (`supabase`): backend platform
 
-> Compose project `~/docker/supabase-service` (the official self-host repo) · network `supabase_default` · last verified 2026-09-25.
+> Compose project `~/docker/supabase-service` (the official self-host repo) · network `supabase_default`.
 > **In one line:** a self-hosted Firebase alternative (Postgres database, auth, REST API, storage, realtime) used as the backend for the Mush app. The database is dumped nightly (since 2026-10-04).
 
 ## Containers
@@ -43,7 +43,7 @@ Storage bucket `binder-backgrounds`: users may write only inside their own folde
 
 ## Secrets
 
-`~/docker/supabase-service/.env` holds ~20 secret values (JWT secret, anon/service keys, Postgres password, dashboard password). It is mode `644`, which was left as is on purpose (only root and the owner log in; see [security finding 7](../architecture/networking-and-security.md#6-security-posture)). The restored database only works with the **same** `.env`, so escrow it with the backups.
+`~/docker/supabase-service/.env` holds ~20 secret values (JWT secret, anon/service keys, Postgres password, dashboard password). It is mode `644`, which was left as is on purpose (only root and the owner log in; see [security finding 6](../architecture/networking-and-security.md#62-findings-and-recommended-fixes)). The restored database only works with the **same** `.env`, so escrow it with the backups.
 
 ## Backup
 

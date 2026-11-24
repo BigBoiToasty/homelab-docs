@@ -11,3 +11,4 @@ Step-by-step guides. Pick the one that matches your situation:
 | Restoring one app's data | [disaster-recovery.md §3](disaster-recovery.md#3-per-service-data-recovery) |
 | The VM or the Proxmox host is gone | [disaster-recovery.md §1–2](disaster-recovery.md#1-bare-metal-proxmox-rebuild) |
 | Setting up and testing backups | [disaster-recovery.md §5](disaster-recovery.md#5-backup-validation-and-hardening-plan) |
+| Game streaming problems (black screen, frozen picture, controller) | [game-streaming → Known issues](../services/game-streaming.md#known-issues-seen-here) |

@@ -1,6 +1,6 @@
 # Networking & Security Architecture
 
-> Last verified 2026-09-25 (audit script + targeted checks) on VM 100 `debian-docker`; first inspection 2026-09-16. Addresses masked: LAN `192.168.x.x/24`, tailnet `100.x.x.x` / `<tailnet>.ts.net`, public domains `*.example.com`, VPN tunnel address `10.x.x.x/32`.
+> VM 100 `debian-docker`. Addresses masked: LAN `192.168.x.x/24`, tailnet `100.x.x.x` / `<tailnet>.ts.net`, public domains `*.example.com`, VPN tunnel address `10.x.x.x/32`.
 
 ## 1. Network layers
 
@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Physical / LAN | Proxmox bridge → VM NIC `enp6s18` (virtio), DHCP | `192.168.x.x/24` + SLAAC IPv6 | Any LAN device |
 | Overlay | `tailscaled` 1.102.2, interface `tailscale0`, MagicDNS on, not an exit node, no `serve`/`funnel` | `100.x.x.x/32`, `fd7a:115c:a1e0::/48` | Devices on the tailnet (5 peers, 4 online) |
-| Private HTTPS (tailnet) | **`nginx-proxy` container** (`nginx:alpine`, `reverse-proxy` stack) publishing `:80/:443`; certs from host certbot mounted read-only | Public DNS A records for `n8n/immich/pdf/studio.example.com` point at the VM's **Tailscale IP** (`mush` and `supabase` moved to the tunnel on 2026-10-11; their nginx vhosts are now unused) (no AAAA). No router port-forward: the home IP does not answer on 443 | Tailnet devices (and the LAN by IP) only. From the internet the names resolve to an unroutable 100.x address |
+| Private HTTPS (tailnet) | **`nginx-proxy` container** (`nginx:alpine`, `reverse-proxy` stack) publishing `:80/:443`; certs from host certbot mounted read-only | Public DNS A records for the tailnet sites (§2.1) point at the VM's **Tailscale IP** (no AAAA). No router port-forward: the home IP does not answer on 443 | Tailnet devices (and the LAN by IP) only. From the internet the names resolve to an unroutable 100.x address |
 | Public ingress (HTTP) | **`cloudflared`** systemd service, remotely managed tunnel (token file), 4 edge connections | Apex `example.com` → `portfolio-web` :8090; `mush.example.com` → `mush-frontend` :8085; `supabase.example.com` → Kong :8000 for API paths only (since 2026-10-11) | **Internet** |
 | Public ingress (games) | Playit.gg agents (outbound UDP tunnel, no port-forward) | Relay-assigned public endpoints | Internet |
 | VPN egress | Gluetun → Mullvad WireGuard | Tunnel `10.x.x.x/32` | Only containers sharing Gluetun's netns |
@@ -21,23 +21,25 @@
 ```mermaid
 flowchart LR
     C["Tailnet client<br/>(DNS → Tailscale IP)"] -->|"443 TLS"| N["nginx-proxy container<br/>reverse-proxy_default"]
-    N -->|"immich.example.com → host.docker.internal:2283"| IMM["immich_server"]
-    N -->|"mush.example.com → host.docker.internal:8085"| MUSH["mush-frontend"]
-    N -->|"n8n.example.com → 172.17.0.1:5678"| N8N["n8n"]
-    N -->|"pdf.example.com → host.docker.internal:8081"| PDF["stirling-pdf"]
-    N -->|"supabase.example.com → host.docker.internal:8000"| KONG["supabase-kong"]
+    N -->|"immich → :2283"| IMM["immich_server"]
+    N -->|"n8n → 172.17.0.1:5678"| N8N["n8n"]
+    N -->|"pdf → :8081"| PDF["stirling-pdf"]
+    N -->|"studio → :8000"| KONG["supabase-kong (Studio)"]
+    N -->|"private app → 172.17.0.1:8790"| PRIV["private app"]
+    N -->|"monitor → page + /grafana/ + /dozzle/"| MON["grafana, dozzle"]
+    N -->|"vaultwarden → :8222"| VW["vaultwarden"]
 ```
 
-| vhost file (`~/docker/reverse-proxy/conf.d/`) | Server name | TLS | Upstream | Verified 2026-09-25 |
+| vhost file (`~/docker/reverse-proxy/conf.d/`) | Server name | TLS | Upstream | Answers |
 |---|---|---|---|---|
 | `immich.conf` | `immich.example.com` | 443, 80→301 | `host.docker.internal:2283` | 200 |
-| `mush.conf` | `mush.example.com` | 443, 80→301 | `host.docker.internal:8085` | 200 |
+| `mush.conf` | `mush.example.com` | 443, 80→301 | `host.docker.internal:8085` | unused: Mush's DNS points at the tunnel; safe to delete |
 | `n8n.conf` | `n8n.example.com` | 443, 80→301 | `172.17.0.1:5678` | 200 |
-| `pdf.conf` | `pdf.example.com` | 443, 80→301 (**fixed**, was HTTP-only) | `host.docker.internal:8081` | 200 |
+| `pdf.conf` | `pdf.example.com` | 443, 80→301 | `host.docker.internal:8081` | 200 |
 | (private app) | private | 443, 80→301 | `172.17.0.1:8790` (30 MB uploads, 300 s timeout) | 200 |
-| `monitor.conf` (added 2026-10-25) | `monitor.example.com` (DNS A record to the VM's tailnet IP) | 443, 80→301 | `/` static page from `www/monitor` (nginx-proxy mounts `./www` read-only); `/grafana/` → `172.17.0.1:3005` with websocket upgrade | 200 |
-| `vaultwarden.conf` (added 2026-09-25) | `vaultwarden.example.com` | 443, 80→301 | `host.docker.internal:8222` | 200 (DNS record still to add) |
-| `supabase.conf` | `studio.example.com` (was `supabase.`, renamed 2026-10-11) | 443, 80→301 | `host.docker.internal:8000` (Kong; `/` is Studio) | 401 (Studio login prompt; expected) |
+| `monitor.conf` | `monitor.example.com` (DNS A record to the VM's tailnet IP) | 443, 80→301 | `/` static page from `www/monitor` (nginx-proxy mounts `./www` read-only); `/grafana/` → `172.17.0.1:3005` with websocket upgrade | 200 |
+| `vaultwarden.conf` | `vaultwarden.example.com` | 443, 80→301 | `host.docker.internal:8222` | 200 (DNS record still to add) |
+| `supabase.conf` | `studio.example.com` | 443, 80→301 | `host.docker.internal:8000` (Kong; `/` is Studio) | 401 (Studio login prompt; expected) |
 
 How it is wired:
 
@@ -58,7 +60,6 @@ How it is wired:
 | Mode | Remotely managed: token read from a token file (`--token-file`), not on the command line |
 | Ingress rules | Defined in the Cloudflare dashboard (not visible on the VM). Since 2026-10-11: apex → `http://localhost:8090`; `mush` → `http://localhost:8085`; `supabase` with path regex `^/(auth\|rest\|storage\|realtime)/v1/` → `http://localhost:8000`; everything else → 404. Verified from outside 2026-10-11: Mush 200, `supabase/` 404 (Studio hidden), `/rest/v1/` 401 without a key, sign-up without a Turnstile token refused, realtime websocket 101 |
 | Health | `/ready` on `127.0.0.1:20241` reports 4 ready connections |
-| Noise | ~20 `timeout: no recent network activity` reconnects and 1 DNS resolver timeout in 24 h. They coincide with the guest's CPU/swap stalls (README §4) rather than a tunnel fault |
 
 **Public exposure model (verified 2026-10-11):** the internet sees exactly five things:
 
@@ -134,7 +135,7 @@ Secrets involved: `WIREGUARD_PRIVATE_KEY=<YOUR_SECRET>` and `WIREGUARD_ADDRESSES
 | `portfolio_default` | bridge | `172.20.x.x/16` | 1 | portfolio-web |
 | `reverse-proxy_default` | bridge | `172.23.x.x/16` | 1 | nginx-proxy; reaches upstreams via the host gateway |
 | `bridge` (docker0) | bridge | `172.17.x.x/16` | 0 (link down) | Unused default; its gateway address is the n8n upstream |
-| `host` | host | — | `playit` | Playit needs raw UDP on the host |
+| `host` | host | — | `playit`, `wolf` | Playit needs raw UDP on the host; Wolf needs it for Moonlight's ports and the app containers it starts |
 
 `node_exporter` runs with a read-only bind of `/` at `/host` to read host metrics.
 
@@ -210,7 +211,7 @@ Internal-only (exposed, not published): node_exporter `9100`, nvidia-exporter `9
 
 ### 6.1 What is done well
 
-- Every public vhost now has valid TLS with an 80→301 redirect (the plain-HTTP `pdf` vhost is fixed).
+- Every vhost has valid TLS with an 80→301 redirect.
 - The tunnel token is read from a file instead of the unit's command line, so it does not appear in `ps` or `systemctl show`.
 - Torrent traffic is namespace-isolated behind a WireGuard kill switch.
 - Tailscale provides authenticated remote access without opening SSH to the internet; the watchdog self-heals the daemon.
@@ -243,5 +244,5 @@ Apply on every update:
 4. **People:** login names and home directories → `<user>`; never write real names.
 5. **Docker bridge subnets** may be written with the last two octets masked (`172.22.x.x/16`); container IPs are never listed.
 6. **Compose files are summarised, never reproduced.** Only image, ports, limits, mounts and non-secret environment keys are documented.
-7. Source material comes from [`scripts/audit-homelab.sh`](../scripts/audit-homelab.sh) (redacted, host-masked by default). Its reports are gitignored and must never be committed. Run the leak check in the README (§5) before every commit.
+7. Source material comes from [`scripts/audit-homelab.sh`](../scripts/audit-homelab.sh) (redacted, host-masked by default). Its reports are gitignored and must never be committed. Run the leak check in [scripts/README.md](../scripts/README.md) before every commit.
 8. The docs repo `.gitignore` must keep `.env`, `*.key`, `*.pem`, `secrets/`, `*.log` and the audit report patterns.

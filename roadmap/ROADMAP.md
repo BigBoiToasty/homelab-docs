@@ -3,15 +3,9 @@
 > Planned work, tech debt and wishlist for the homelab. Last updated 2026-11-23.
 > Each task says **why** it matters and links to where the details live. Tick the box when done and move the line to [Done](#-done). Problems and their fixes are in the [incident log](../runbooks/incident-log.md).
 
-**Legend:** 🔴 in progress · 🟠 urgent (risk of losing data) · 🟡 soon · ⚪ someday · ✅ done
+**Legend:** 🟠 urgent (risk of losing data) · 🟡 soon · ⚪ someday · ✅ done
 
 ---
-
-## 🔴 In progress
-
-- [ ] **Test-restore the VM 100 backup once** (needs VM 100 off for 1–2 h). → [disaster-recovery §5.3](../runbooks/disaster-recovery.md#53-validation-procedures-run-quarterly-record-results)
-- [ ] **Close old Claude sessions and leftover Chrome** now and then; they held ~2.7 GB on 2026-10-03.
-- [ ] **Tune Immich background uploads/jobs.** Lower job concurrency in Admin → Jobs and run face detection / smart search overnight so they don't fight the game servers. → [services/immich.md](../services/immich.md#memory-and-cpu)
 
 ## 🟠 Short-term / immediate
 
@@ -19,7 +13,8 @@ Things that can lose data or are one-line fixes.
 
 - [ ] **Replace HDD `sdj`** in hddpool: pending sectors rose again (1 → 2) and it has 1 offline uncorrectable. hddpool is raidz1, so this disk is its only spare margin. → [incident-log](../runbooks/incident-log.md#2026-10-26--hdd-sdj-pending-sectors-rose-again-)
 - [ ] **Reseat the 256 GB M.2 SSD in the Proxmox host** (connection errors; flash healthy), then recheck its SMART counters. → [host-and-vm.md](../architecture/host-and-vm.md#proxmox-host)
-- [ ] **Off-site copy** of the photos and database dumps (e.g. Backblaze B2).
+- [ ] **Off-site copy** of the photos, database dumps and secrets (e.g. Backblaze B2).
+- [ ] **Test-restore the VM 100 backup once**: it has never been tried (needs VM 100 off for 1–2 h). → [disaster-recovery §5.2](../runbooks/disaster-recovery.md#52-validation-procedures-run-quarterly-record-results)
 
 ## 🌐 Mush (public since 2026-10-11)
 
@@ -31,11 +26,13 @@ Things that can lose data or are one-line fixes.
 Wolf streams Steam games from the RTX to the Retroid Pocket Flip 2 (Moonlight). → [services/game-streaming.md](../services/game-streaming.md)
 
 - [ ] Test streaming away from home (Tailscale on the Retroid).
-- [ ] Try the Shadow of the Colossus PS4 port (Windows build) under Proton, from `/srv/steam/games`.
+- [ ] Retest the Shadow of the Colossus PS4 port when a faster release comes out (v0.76.2: 16–26 FPS, CPU-bound).
 - [ ] Optional: FileBrowser for browser uploads, if Samba isn't enough.
 
 ## 🟡 Mid-term infrastructure upgrades
 
+- [ ] **Tune Immich jobs:** lower job concurrency in Admin → Jobs and run face detection / smart search overnight. → [services/immich.md](../services/immich.md#memory-and-cpu)
+- [ ] **Small memory settings:** `OLLAMA_MAX_LOADED_MODELS=1` for Ollama; `NODE_OPTIONS=--max-old-space-size=768` for n8n (cleans up before its 1 GiB cap). → [ai-tools](../services/ai-tools.md)
 - [ ] **Pi-hole as the tailnet's DNS** for ad blocking.
 - [ ] **Renew Mullvad** (gluetun down since ~2026-09-27). Afterwards:
   - `docker restart gluetun qbittorrent`;

@@ -1,7 +1,7 @@
 # Disaster Recovery Runbook
 
 > Covers: Proxmox host loss, ZFS pool re-import, VM 100 loss, Docker stack and per-service data recovery, backup validation.
-> Based on the 2026-09-16 inspection, re-verified 2026-09-26 with `scripts/audit-homelab.sh`. Placeholders: `<PVE_LAN_IP>` = `192.168.x.x`, secrets = `<YOUR_SECRET>`, domains = `*.example.com`.
+> Placeholders: `<PVE_LAN_IP>` = `192.168.x.x`, secrets = `<YOUR_SECRET>`, domains = `*.example.com`.
 
 ## 0. Recovery objectives and current reality
 
@@ -9,8 +9,9 @@
 |---|---|---|---|---|
 | Proxmox host OS | PVE boot device | none observed from the guest | rebuild from ISO | ~1 h |
 | ZFS pools `fastpool` (8.72 TB), `hddpool` (~1.76 TB usable) | SSD + HDD | pool redundancy (verify vdev layout with `zpool status`) | n/a | `zpool import` minutes |
-| VM 100 boot disk (502 GB, `/dev/sda`) | fastpool (`vm-100-disk-1`) | vzdump nightly 05:00 to `hddpool-backups`, keep-last 7 (first good run 2026-09-27; not yet test-restored) | ≤ 24 h | restore ~1–3 h (§2.1) |
-| VM 100 data disk (1.5 TB, `/dev/sdb` → `/mnt/tank`) | hddpool (`vm-100-disk-0`) | **none** (not in the vzdump job) | total loss | — |
+| VM 100 boot disk (502 GB) | fastpool (`vm-100-disk-1`) | vzdump nightly 05:00 to `hddpool-backups`, keep-last 7 (first good run 2026-09-27; not yet test-restored) | ≤ 24 h | restore ~1–3 h (§2.1) |
+| VM 100 data disk (1.5 TB, `/mnt/tank`) | hddpool (`vm-100-disk-0`) | **none** except the Immich photo copy below (not in the vzdump job) | total loss | — |
+| Games disk (300 GiB, `/srv/steam`) | fastpool (`scsi3`) | none (Backup off on purpose) | re-download games, re-pair Moonlight | hours, download-bound |
 | Minecraft world | `/srv/games/minecraft/data/world` (boot disk) | mc-backup daily, 7 kept, on `/mnt/tank/backups` (other virtual disk, same VM) | ≤ 24 h | 10 min |
 | Terraria world | `/srv/games/terraria` (boot disk) | root cron 04:00 to `/mnt/tank/backups/terraria`, 7 days kept | ≤ 24 h | 10 min |
 | Immich library (48 GB) | `/mnt/tank/immich` (data disk, hddpool) | nightly rsync (04:10) to `/mnt/photo-copy` on fastpool, deleted files kept 30 days (since 2026-10-04) | ≤ 24 h | ~15 min copy back |
@@ -38,7 +39,7 @@ Use when the hypervisor boot device or the whole node is lost but the ZFS disks 
 
 ### 1.2 Install and re-import pools
 
-1. Install Proxmox from ISO onto the **boot device only**. Do not let the installer touch the NVMe or HDD members of `fastpool` / `hddpool`. If the installer offers ZFS on the boot device, that is fine; it creates `rpool`, which is separate.
+1. Install Proxmox from ISO onto the **boot device only**. Do not let the installer touch the SSD or HDD members of `fastpool` / `hddpool`. If the installer offers ZFS on the boot device, that is fine; it creates `rpool`, which is separate.
 2. First boot: set the management IP to the old `<PVE_LAN_IP>` so the VM's DHCP lease and any NFS exports keep working.
 3. Re-import the data pools. `-f` is needed because the pools were last imported by a different host id:
 
@@ -66,10 +67,10 @@ Use when the hypervisor boot device or the whole node is lost but the ZFS disks 
    | Machine | `q35` (guest reports `pc-q35-11.0`), OVMF/UEFI recommended for GPU passthrough |
    | CPU | 8 cores, `cpu: host` (for AVX in Ollama/Immich ML) |
    | Memory | 22528 MB since 2026-10-11 (host has 32 GB; leave ~10 GB for the host and backups), ballooning off (`virtio_balloon` not loaded in the guest) |
-   | Disks | `scsi0`: boot zvol on `fastpool` (502 GB); `scsi1`: 1.5 TB data disk for `/mnt/tank` (record its storage ID from `qm config 100` **now**, while the host is healthy). VirtIO SCSI, `discard=on`, `ssd=1` |
+   | Disks | `scsi0`: boot zvol on `fastpool` (502 GB); `scsi1`: 1.5 TB data disk on `hddpool` for `/mnt/tank`; `scsi2`: 150 GB photo-copy disk on `fastpool`, `backup=0`; `scsi3`: 300 GiB games disk on `fastpool`, `backup=0`. VirtIO SCSI, `discard=on`, `ssd=1` |
    | NIC | `virtio`, bridge `vmbr0` (guest interface `enp6s18`) |
    | Display | default (Virtio GPU) plus `hostpci0: <nvidia-pci-id>,pcie=1` for the RTX 2060 SUPER |
-   | Agent | `agent: 1`. **Currently off**: the guest has no `org.qemu.guest_agent.0` port, so enabling the service alone is not enough. Set it on the host, stop/start the VM, then `systemctl enable --now qemu-guest-agent` |
+   | Agent | `agent: 1` (set on the host, then stop/start the VM; the guest runs `qemu-guest-agent`) |
    | Boot | `order=scsi0` |
 
 6. Re-enable passthrough on the host: IOMMU in `/etc/default/grub` (`intel_iommu=on` or `amd_iommu=on iommu=pt`), `vfio vfio_iommu_type1 vfio_pci` in `/etc/modules`, blacklist `nouveau`/`nvidia` on the host, `update-grub && update-initramfs -u`, reboot, confirm the card is bound to `vfio-pci` (`lspci -k`).
@@ -100,7 +101,7 @@ Then inside the guest: `systemctl status docker tailscaled cloudflared`, `docker
 Only when no VM backup exists. Order matters; each step depends on the previous.
 
 1. **Base OS:** Debian 12 netinst, hostname `debian-docker`, ext4 root ≥ 500 GB on `fastpool`; format the data disk as ext4 and mount it at `/mnt/tank` by UUID with `nofail` (`UUID=<from blkid> /mnt/tank ext4 defaults,discard,nofail 0 2`; never by `/dev/sdX`, see [incident log 2026-10-05](incident-log.md#2026-10-05--vm-stuck-in-emergency-mode-after-reboot-)); 8 GB swapfile (`fallocate -l 8G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile`, add to fstab). Install `qemu-guest-agent nfs-common curl gnupg ca-certificates`. Enable `qemu-guest-agent`.
-2. **NVIDIA driver:** for Ollama CUDA support install **≥ 550** (bookworm-backports `nvidia-driver` or NVIDIA's CUDA repo), not the 535 currently installed. Then `nvidia-container-toolkit` from NVIDIA's apt repo, `nvidia-ctk runtime configure --runtime=docker`, which writes the `nvidia` runtime into `/etc/docker/daemon.json`. Reboot, check `nvidia-smi`.
+2. **NVIDIA driver:** install it from NVIDIA's apt repo (615 today; Ollama needs ≥ 550). Then `nvidia-container-toolkit` from NVIDIA's apt repo, `nvidia-ctk runtime configure --runtime=docker`, which writes the `nvidia` runtime into `/etc/docker/daemon.json`. Reboot, check `nvidia-smi`.
 3. **Docker:** Docker CE from `download.docker.com` (engine 29.x, compose plugin 5.x). Create the shared bridge before any stack: `docker network create server-net`.
 4. **Tailscale:** install from `pkgs.tailscale.com`, `tailscale up` (or `--auth-key=<YOUR_SECRET>`), confirm MagicDNS name resolves. Reinstate the watchdog: copy `tailscale-watchdog.sh` to `/usr/local/bin/`, `chmod +x`, add the `*/5` root cron line. Recreate the memory protection drop-ins for `tailscaled` and `ssh` ([networking §2.3](../architecture/networking-and-security.md#23-tailscale-mesh)).
 5. **Certificates, reverse proxy and tunnel:**
@@ -120,7 +121,7 @@ Only when no VM backup exists. Order matters; each step depends on the previous.
    chown -R 1000:1000 /srv/games/minecraft /docker/media/config /mnt/tank/media   # PUID/PGID 1000 = the primary login user
    ```
 
-   Mount the data disk at `/mnt/tank` and the photo-copy disk at `/mnt/photo-copy` before restoring data ([disk layout](../architecture/host-and-vm.md#disks-and-storage)).
+   Mount the data disk at `/mnt/tank`, the photo-copy disk at `/mnt/photo-copy` and the games disk at `/srv/steam` before restoring data ([disk layout](../architecture/host-and-vm.md#disks-and-storage)).
 7. **Stacks:** clone or copy `~/docker` (compose files + `.env` files restored from the secrets store, then `chmod 600` them), `~/Mush`, and `~/docker/supabase-service`. Restore data into the directories from §3. Bring up in dependency order:
 
    ```bash
@@ -129,7 +130,7 @@ Only when no VM backup exists. Order matters; each step depends on the previous.
    cd ~/docker/supabase-service && docker compose up -d  # db must be healthy before kong/rest/auth start (compose handles it)
    cd ~/docker/media && docker compose up -d             # gluetun becomes healthy, then qbittorrent joins its netns
    cd ~/docker/ai-tools && docker compose up -d
-   cd ~/docker/gaming && docker compose up -d
+   cd ~/docker/gaming && docker compose up -d            # Wolf needs its NVIDIA driver volume first (game-streaming.md)
    cd ~/Mush && npm ci && npm run build && docker compose up -d
    cd ~/docker/portfolio && docker compose up -d         # portfolio-build runs once, then portfolio-web serves repo/dist
    cd ~/docker/reverse-proxy && docker compose up -d     # last: every upstream port must already be published
@@ -182,7 +183,7 @@ Only when no VM backup exists. Order matters; each step depends on the previous.
 | VM boots but `nvidia-smi` fails | Passthrough not restored, host grabbed the GPU, or driver mismatch | host: `lspci -k -s <id>` shows `vfio-pci`?; guest: `dmesg \| grep -i nvidia` | Re-add `hostpci0`; blacklist on host; reinstall guest driver |
 | Ollama slow, `library=cpu` in logs | Guest driver too old, or GPU not passed to the container | `docker logs ollama \| grep "inference compute"`; `docker exec ollama nvidia-smi -L` | Driver ≥ 550 (615 installed 2026-09-26); container needs the GPU request in compose |
 | Ollama/Jellyfin `Exited (255)` after a reboot: `could not select device driver "nvidia"` | NVIDIA Container Toolkit missing (e.g. removed by `apt purge libnvidia-*`) | `docker inspect <c> -f '{{.State.Error}}'`; `which nvidia-ctk` | `apt install nvidia-container-toolkit`, `nvidia-ctk runtime configure --runtime=docker`, `systemctl restart docker` |
-| Minecraft shows a brand-new world | Server's `/data` points at a folder with no `world/` (happened 2026-09-24) | `docker inspect minecraft` mounts; `find / -xdev -name level.dat` | Stop, copy the real `world/` into the mounted folder, start; see [gaming.md](incident-log.md) |
+| Minecraft shows a brand-new world | Server's `/data` points at a folder with no `world/` (happened 2026-09-24) | `docker inspect minecraft` mounts; `find / -xdev -name level.dat` | Stop, copy the real `world/` into the mounted folder, start; see the [incident log](incident-log.md) |
 | Container `Exited (137)`, `OOMKilled=false` | SIGKILL after `docker stop` grace period | `docker inspect -f '{{.State}}'`; `journalctl -k \| grep -i oom` | Raise `stop_grace_period`; investigate why the process ignores SIGTERM (Stirling: JVM + unoserver) |
 | Container `Exited (137)`, `OOMKilled=true` | Hit cgroup memory cap | `docker stats`, `dmesg` | Raise `memory` or lower JVM `-Xmx` |
 | Whole guest sluggish, `si/so` in `vmstat 1` non-zero | Swap thrash: a process without a cap grew (2026-10-03: Ollama's prompt cache, plus leftover Chrome) | `free -h`, `cat /proc/pressure/memory`, `ps -eo rss,comm --sort=-rss \| head` | Check `LLAMA_ARG_CACHE_RAM` and the Ollama cap are still set; close old Claude/Chrome sessions; reduce Minecraft `MAX_MEMORY` |
@@ -198,35 +199,10 @@ Only when no VM backup exists. Order matters; each step depends on the previous.
 | Minecraft/Terraria unreachable from internet, LAN fine | Playit agent down, or two agents fighting (the host `playit.service` was disabled 2026-10-04; check it stayed off) | `systemctl is-active playit` (should be `inactive`); `docker logs playit` | Run exactly one agent (both were running on 2026-09-25); check dashboard tunnel status |
 | Supabase `auth`/`rest` return 401 after restore | `JWT_SECRET`/`ANON_KEY` mismatch with restored DB | compare `.env` with the values the DB roles were created with | Restore the matching `.env`, or re-run `roles.sql`/`jwt.sql` with the new secret |
 | `supabase-db` restart loop | Data dir permissions or PG major mismatch (17 ↔ 15 overlay) | `docker logs supabase-db` | Use the `pg17` compose overlay only with a 17 data dir; fix ownership to the container's postgres uid |
-| PBS backup of VM 100 reports "guest agent not running" | `qemu-guest-agent` inactive in guest / `agent: 0` in VM config | `qm agent 100 ping` | `qm set 100 --agent 1`; `systemctl enable --now qemu-guest-agent` |
 
 ## 5. Backup validation and hardening plan
 
-### 5.1 Target backup architecture
-
-```mermaid
-flowchart LR
-    subgraph GUEST["VM 100"]
-        MC["mc-backup (24 h)"]
-        TC["terraria cron (04:00, fix path)"]
-        IM["immich-photo-copy.sh 04:10 (done):<br/>library → fastpool disk"]
-        PG["app-db-dumps.sh 04:40 (done):<br/>Immich, Supabase, Vaultwarden, n8n"]
-        CFG["config tar nightly (to add):<br/>/docker, /mnt/tank/*/configs,<br/>supabase volumes, /etc/nginx, /etc/letsencrypt, ~/docker/*.env"]
-    end
-    subgraph PVE["Proxmox"]
-        VZ["vzdump / PBS job for VM 100<br/>nightly, agent-quiesced, keep 7d/4w/6m"]
-        SNAP["zfs auto-snapshots<br/>fastpool/vm-100-disk-1 hourly×24, daily×7"]
-    end
-    HDD["hddpool/backups"]
-    OFF["Offsite: PBS remote sync or<br/>restic/rclone → object storage"]
-
-    MC & TC & IM & PG & CFG -->|"NFS mount /mnt/backups → hddpool/backups"| HDD
-    VZ --> HDD
-    SNAP -. "zfs send" .-> HDD
-    HDD --> OFF
-```
-
-### 5.2 Implementation checklist
+### 5.1 Implementation checklist
 
 - [x] **Hypervisor:** vzdump job for VM 100 to `hddpool-backups` (snapshot, zstd, 05:00, keep-last 7, 50 MiB/s limit). First good run 2026-09-27; settings and pitfalls in [host-and-vm.md](../architecture/host-and-vm.md#vm-100-backup). Data disk `refreservation=none` (checked 2026-09-28). Still open: one test restore.
 - [ ] **Hypervisor:** enable `zfs-auto-snapshot` or sanoid on `fastpool/vm-100-disk-1` and, after the storage realignment, on `fastpool/appdata`.
@@ -234,14 +210,14 @@ flowchart LR
 - [x] **Guest:** fix the Terraria cron: `-C /srv/games/terraria` (done).
 - [x] **Guest:** nightly dumps of Supabase, Immich, Vaultwarden and n8n (`app-db-dumps.sh`, 04:40, to the boot disk so the VM backup carries them; 2026-10-04). → [maintenance](maintenance.md#nightly-app-database-dumps)
 - [x] **Guest:** copy `/mnt/tank/immich` nightly to a fastpool disk (`immich-photo-copy.sh`, 2026-10-04). → [maintenance](maintenance.md#nightly-immich-photo-copy)
-- [ ] **Guest:** add a config tar (list in the diagram).
+- [ ] **Guest:** add a nightly config tar: `/docker`, `/etc/letsencrypt`, `/etc/samba`, `~/docker/*/.env` (to the off-site store, not only the VM).
 - [x] **Guest:** json-file log rotation in `daemon.json` (2026-10-04, active from the next Docker start); Stirling heap dumps gone and turned off (2026-10-04).
 - [ ] **Guest:** run `docker system prune` monthly.
 - [ ] **Offsite:** PBS remote sync to a second PBS, or `restic`/`rclone` from `hddpool/backups` to object storage with a `<YOUR_SECRET>` repository key stored in the password manager (not on the VM).
 - [ ] **Secrets escrow:** copy every `.env`, `cloudflare.ini`, the Cloudflare Tunnel token, Playit secret, Mullvad key and the Vaultwarden RSA keys to the offsite store; without them a restored DB is unusable.
 - [ ] **Host record:** save `qm config 100` output alongside the `/etc/pve` backup. (The 1.5 TB data disk is `hddpool/vm-100-disk-0`, confirmed 2026-09-26.)
 
-### 5.3 Validation procedures (run quarterly, record results)
+### 5.2 Validation procedures (run quarterly, record results)
 
 | Test | Steps | Pass criteria |
 |---|---|---|
@@ -254,11 +230,3 @@ flowchart LR
 | Cert renewal | `certbot renew --dry-run` | "Congratulations, all simulated renewals succeeded" |
 | Tailscale watchdog | From the Proxmox console (not over Tailscale): `systemctl stop tailscaled`; wait ≤ 5 min | `tailscale status` back online, log line with free RAM/swap appended |
 | Restore-time drill | Time a full §2.2 rebuild in a scratch VM | ≤ 4 h, and the drill notes update this runbook |
-
-### 5.4 Known gaps as of 2026-10-04
-
-1. The VM backup (nightly since 2026-09-27) covers the **boot disk only** and has never been test-restored. Supabase, Vaultwarden, n8n, the Immich database and the game worlds are on the boot disk, so they are now covered at VM level.
-2. ~~The Immich photos had no backup~~ Since 2026-10-04 they're copied nightly to a fastpool disk. The rest of the data disk (in-VM game backups, Stirling data) still has no second copy; none of it is irreplaceable.
-3. ~~No app-level dumps~~ Done 2026-10-04: one database can now be restored from `/root/backups/app-dumps/` without restoring the whole VM. The dumps themselves have not been test-restored yet.
-4. No offsite copy of anything, including the secrets and the tunnel token needed to make a restore useful.
-5. `hddpool/media` is empty. (The data disk no longer reserves its full size: `refreservation=none`, checked 2026-09-28.)

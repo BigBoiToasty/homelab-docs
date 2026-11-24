@@ -1,6 +1,5 @@
 # Web apps: Mush and portfolio
 
-> Last verified 2026-09-25.
 > **In one line:** two static websites served by small nginx containers. Both are public through the Cloudflare Tunnel (Mush since 2026-10-11).
 
 | Container | Compose project | Image | Port | Serves | Who can reach it |

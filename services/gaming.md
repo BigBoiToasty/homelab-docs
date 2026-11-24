@@ -1,6 +1,6 @@
 # Gaming stack (`gaming`)
 
-> Compose project `~/docker/gaming` · network `server-net` (+ `host` for Playit) · last verified 2026-09-26.
+> Compose project `~/docker/gaming` · network `server-net` (+ `host` for Playit).
 > **In one line:** Minecraft (Paper) and Terraria servers, reachable from the internet through Playit.gg tunnels, with automatic Minecraft backups.
 
 ## Containers
@@ -15,7 +15,7 @@
 ## Who can reach it
 
 - **Internet:** Minecraft and Terraria, through Playit. Nothing else in this stack should be tunnelled; check the Playit dashboard that RCON (25575) is not.
-- **LAN / tailnet:** all four published ports, including RCON.
+- **LAN / tailnet:** the game ports 25565 and 7777. RCON (25575) listens on the VM only.
 
 Access control today:
 
@@ -39,20 +39,10 @@ The 2026-09-24 world mix-up and how to move a server folder safely: [incident lo
 
 ## Why Minecraft is tuned this way (5 GiB cap, `-Xms1G -Xmx4G`)
 
-JVM flags (Aikar's, injected by `USE_AIKAR_FLAGS=true`):
-
-```
--XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200
--XX:+UnlockExperimentalVMOptions -XX:+DisableExplicitGC -XX:+AlwaysPreTouch
--XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 -XX:G1HeapRegionSize=8M
--XX:G1ReservePercent=20 -XX:G1HeapWastePercent=5 -XX:G1MixedGCCountTarget=4
--XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCLiveThresholdPercent=90
--XX:G1RSetUpdatingPauseTimePercent=5 -XX:SurvivorRatio=32
--XX:+PerfDisableSharedMem -XX:MaxTenuringThreshold=1 -Xmx4G -Xms1G
-```
+The JVM flags are Aikar's, added by the image when `USE_AIKAR_FLAGS=true` (see `docker inspect minecraft` for the full list).
 
 - **`-Xmx4G` under a 5 GiB cap:** Java uses memory beyond the heap (metaspace, code cache, GC tables, thread stacks, network buffers), typically 15–25 % extra. The 1 GiB of headroom stops the container limit from killing the server in the middle of a save.
-- **`-Xms1G`, not 4G:** `AlwaysPreTouch` claims the starting heap immediately. Starting at 1 GiB avoids pinning 4 GiB of a 12 GiB VM while the server is idle.
+- **`-Xms1G`, not 4G:** `AlwaysPreTouch` claims the starting heap immediately. Starting at 1 GiB avoids pinning 4 GiB while the server is idle.
 - **G1 tuning:** targets 200 ms pauses with a large young generation, because most game objects (chunks, entities) die young.
 - **Observed:** ~920 MiB at idle.
 - **Terraria's 2 GiB cap** is generous (it uses ~50 MiB); it mainly guards against leaks.

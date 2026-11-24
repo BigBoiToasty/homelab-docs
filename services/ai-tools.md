@@ -1,6 +1,6 @@
 # AI & automation stack (`ai-tools`): n8n, Ollama, Stirling-PDF
 
-> Compose project `~/docker/ai-tools` · network `server-net` · last verified 2026-10-13.
+> Compose project `~/docker/ai-tools` · network `server-net`.
 > **In one line:** n8n runs automations, Ollama runs a local LLM on the GPU, and Stirling-PDF is a web PDF toolbox.
 
 ## Containers
@@ -13,15 +13,17 @@
 
 **Who can reach it:** tailnet (by domain name) and LAN (by port). Not the internet.
 
+Game mode stops n8n, Ollama and Stirling-PDF while a game streams ([game streaming](game-streaming.md#game-mode-automatic)); n8n catches up when it starts again.
+
 ## n8n
 
 Workflows are private and not described here. API key for edits: in Vaultwarden, copied under `~/docker/management/secrets/`; old workflow versions are in `config-backups/`.
 
-**Gmail credential:** it broke around 2026-09-19 ("refresh token expired"), which is why notifications stopped. Reconnected 2026-09-26; n8n's calls to Ollama show up in its log again. If it breaks again after about a week, the Google Cloud OAuth app is still in *Testing* mode, which expires tokens every 7 days. Fix: OAuth consent screen → *Publish app*.
+**Gmail credential:** the Google OAuth app is published (since 2026-10-04), so the token no longer expires every 7 days. If it says "refresh token expired" anyway, reconnect it in n8n ([incident log](../runbooks/incident-log.md)).
 
 - Backups: dumped nightly ([app dumps](../runbooks/maintenance.md#nightly-app-database-dumps)). Everything is in `/docker/appdata/n8n`: `database.sqlite` holds the workflows and `config` holds the encryption key. Without that key, saved credentials can't be decrypted after a restore.
 - Published on `172.17.0.1:5678` only: nginx and scripts on the VM reach it there, the LAN can't (`127.0.0.1` would break nginx, which runs in its own container).
-- Memory: the 1 GiB cap keeps a runaway workflow from starving the game servers. Add `NODE_OPTIONS=--max-old-space-size=768` so Node cleans up memory before the cap kills it.
+- Memory: the 1 GiB cap keeps a runaway workflow from starving the game servers.
 
 ## Ollama on the GPU
 
@@ -45,8 +47,6 @@ After editing the compose file, run `docker compose up -d` in `~/docker/ai-tools
 ### Ollama prompt cache
 
 Ollama's `llama-server` keeps a prompt cache in **system RAM** (default up to 8 GiB) even though the model is on the GPU. With keep-alive `-1` it only grows; on 2026-10-03 it reached ~5.5 GB and filled the VM. Since then `LLAMA_ARG_CACHE_RAM=1024` caps the cache at 1 GiB and the container has a 3 GiB limit. A plain `docker restart` doesn't apply compose changes; use `docker compose up -d ollama`.
-
-Still open: `OLLAMA_MAX_LOADED_MODELS=1`.
 
 `qwen3:8b` thinks before answering unless a request sets `think: false`, which takes about twice as long.
 
