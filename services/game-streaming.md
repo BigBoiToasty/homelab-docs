@@ -52,7 +52,7 @@ docker compose -f ~/docker/gaming/docker-compose.yml up -d wolf
 |---|---|
 | `/srv/steam/wolf/cfg/` | Wolf config (`config.toml`), certificates, paired clients |
 | `/srv/steam/wolf/profile-data/user/WolfSteam/` | Steam's home (`/home/retro` inside the container), library in `.local/share/Steam/steamapps` |
-| `/srv/steam/games` → `.../WolfSteam/Games` | Non-Steam games. Steam sees it as `/home/retro/Games`; also the Samba share `games` ([file sharing](README.md#file-sharing-samba)) |
+| `/srv/steam/games` → `.../WolfSteam/Games` | Non-Steam games (Inscryption, SotC, Sekiro, Ghost of Tsushima, BOTW + Cemu). Steam sees it as `/home/retro/Games`; also the Samba share `games` ([file sharing](README.md#file-sharing-samba)) |
 
 Wolf's container images (wolf, wolf-ui, steam, ~15 GB) are in `/var/lib/docker` on the boot disk.
 
@@ -62,6 +62,8 @@ Wolf's container images (wolf, wolf-ui, steam, ~15 GB) are in `/var/lib/docker` 
 - **Restart a stuck stream:** on the Retroid, Start+Select+L1+R1, then long-press the app → *Quit session*. Last resort: `docker restart wolf`.
 - **Non-Steam Windows games:** copy the folder to `/srv/steam/games`, then in Steam *Add a Non-Steam Game* → `/home/retro/Games/...exe` → *Properties → Compatibility* → force Proton.
 - **GOG installers** (`setup_*.exe` + `.bin`): unpack them on the server with `innoextract` (in a throwaway `debian:12-slim` container) into `/srv/steam/games/<Game>`, rather than running the installer under Proton. `innoextract -t` checks the installer's checksums first. Drop installer leftovers (`app/`, `commonappdata/`, `__redist/`).
+- **RAR archives:** unpack with RARLAB `unrar` (Debian non-free) in a throwaway `debian:12-slim` container; `unrar t` checks the archive first. The host's `7z` (p7zip 16.02) can list RAR but not unpack it, and Debian's `unar` breaks on files over 2 GB.
+- **Wii U games (BOTW):** Cemu 2.6 is the unpacked AppImage in `/srv/steam/games/Cemu` (add `/home/retro/Games/Cemu/AppRun` as a non-Steam game). The base game sits in `Games/BOTW/Game`; update and DLC go in Cemu's `~/.local/share/Cemu/mlc01/usr/title/0005000e/` and `0005000c/` (on the games disk).
 - **Scanning Windows downloads:** `clamav/clamav:stable` in a throwaway container (`freshclam` then `clamscan -r`), removed afterwards.
 - **Resolution:** match the client screen (Retroid: 1080p60). **Change Moonlight's resolution only when no Steam session is running.** Rejoining a running lobby at a different resolution gives a frozen picture with sound (Wolf log: `invalid buffer size 3686400 < 8294400`). Fix: reconnect at the old resolution, or stop Steam in Wolf UI.
 
