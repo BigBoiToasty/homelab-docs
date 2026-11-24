@@ -61,6 +61,8 @@ Wolf's container images (wolf, wolf-ui, steam, ~15 GB) are in `/var/lib/docker` 
 - **Pair a client:** open the server in Moonlight, note the PIN, then open the `Insert pin at http://...:47989/pin/#...` link from `docker logs wolf` and enter it.
 - **Restart a stuck stream:** on the Retroid, Start+Select+L1+R1, then long-press the app → *Quit session*. Last resort: `docker restart wolf`.
 - **Non-Steam Windows games:** copy the folder to `/srv/steam/games`, then in Steam *Add a Non-Steam Game* → `/home/retro/Games/...exe` → *Properties → Compatibility* → force Proton.
+- **GOG installers** (`setup_*.exe` + `.bin`): unpack them on the server with `innoextract` (in a throwaway `debian:12-slim` container) into `/srv/steam/games/<Game>`, rather than running the installer under Proton. `innoextract -t` checks the installer's checksums first. Drop installer leftovers (`app/`, `commonappdata/`, `__redist/`).
+- **Scanning Windows downloads:** `clamav/clamav:stable` in a throwaway container (`freshclam` then `clamscan -r`), removed afterwards.
 - **Resolution:** match the client screen (Retroid: 1080p60). **Change Moonlight's resolution only when no Steam session is running.** Rejoining a running lobby at a different resolution gives a frozen picture with sound (Wolf log: `invalid buffer size 3686400 < 8294400`). Fix: reconnect at the old resolution, or stop Steam in Wolf UI.
 
 ## Known issues seen here
@@ -68,7 +70,18 @@ Wolf's container images (wolf, wolf-ui, steam, ~15 GB) are in `/var/lib/docker` 
 | Symptom | Cause | Fix |
 |---|---|---|
 | First launch of an app is a black screen | Wolf downloads the app image first; or `Wayland socket was not ready` on the very first try | Wait, quit session, launch again |
+| Game ignores the controller after its start screen (Inscryption, GOG) | The PC version has no real controller support (only the console ports do) | Steam Input **on** with the "Keyboard (WASD) and Mouse" template: right stick = joystick mouse, A = left click, B = right click, D-pad = WASD, Start = Escape |
 | Buttons stop for a few seconds, sticks keep working (StS2) | No disconnect in Wolf or Steam logs; Steam Input suspected (Home button = Guide) | In Steam, game *Properties → Controller → Disable Steam Input* |
+
+## What runs well here
+
+| Game | Result (2026-11-23) |
+|---|---|
+| Slay the Spire 2 (native Linux) | Smooth at 1080p60. GPU 20 %, NVENC 6 % |
+| Inscryption (GOG, Proton Experimental) | Works with a Steam Input mouse layout (above). Its start screen is a play icon that needs a click |
+| Shadow of the Colossus (PS4 port AjncSystem/ShadowOfTheColossus-PC v0.76.2, Proton 11.0) | Runs, but **16–26 FPS** with constant hitches: the 4-core i3-12100 is the limit (GPU ~40 %). Installed in `/srv/steam/games/{SotC-PC,CUSA08034}`; retest when the port gets faster |
+
+Expect heavier PC games (Sekiro, Elden Ring) to be CPU-bound too; the VM shares the i3's 8 threads with every other container.
 
 ## Measured (Slay the Spire 2, 720p, 2026-11-23)
 
