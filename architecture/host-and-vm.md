@@ -75,6 +75,7 @@ The first attempt froze the VM; what fixed it is in the [incident log](../runboo
 | `qemu-guest-agent` | running | Lets Proxmox freeze the disks for consistent backups |
 | `smbd` | running | Samba file shares ([services](../services/README.md#file-sharing-samba)) |
 | `game-mode-auto` | running | Frees the GPU while a game streams ([game streaming](../services/game-streaming.md#game-mode-automatic)) |
+| `game-mode-idle.timer` | every 5 min | Stops a Wolf lobby left with nobody connected for 30 min ([game streaming](../services/game-streaming.md#game-mode-automatic)) |
 | `nginx` (host) | disabled | Old; replaced by the `nginx-proxy` container |
 | `avahi-daemon`, `rpcbind` | running | Not needed; can be disabled |
 

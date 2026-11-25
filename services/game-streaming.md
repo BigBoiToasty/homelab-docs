@@ -39,8 +39,9 @@ docker compose -f ~/docker/gaming/docker-compose.yml up -d wolf
 |---|---|
 | `/usr/local/bin/game-mode on\|off\|status` | Stops/starts `ollama n8n stirling-pdf immich_machine_learning` and a private transcription app. Frees ~6 GB VRAM and ~3 GB RAM |
 | `/usr/local/bin/game-mode-auto` + `game-mode-auto.service` | Watches Docker events. Game mode **on** when a Wolf app (not Wolf or Wolf UI) starts, **off** when the last one stops |
+| `/usr/local/bin/game-mode-idle` + `game-mode-idle.timer` (5 min) | Stops a Wolf lobby nobody has been **connected** to for 30 min (Discord #homelab warning at ~25 min), which ends game mode. Menus and settings count as connected. State in `/run/game-mode-idle` |
 
-- Pausing a stream doesn't end game mode; quitting the session (or stopping Steam in Wolf UI) does.
+- Disconnecting from a stream doesn't end game mode right away: the lobby keeps running until you quit it in Wolf UI or `game-mode-idle` stops it about 30 min later.
 - While on: n8n automations, private transcription, Stirling-PDF and Immich face/smart search are paused. n8n catches up when it starts.
 - Quirk: a manual `game-mode on` is undone when a Wolf app later quits.
 
