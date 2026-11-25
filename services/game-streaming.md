@@ -51,7 +51,7 @@ docker compose -f ~/docker/gaming/docker-compose.yml up -d wolf
 
 | Path | What |
 |---|---|
-| `/srv/steam/wolf/cfg/` | Wolf config (`config.toml`), certificates, paired clients |
+| `/srv/steam/wolf/cfg/` | Wolf config (`config.toml`), `40-steam-mode.sh`, certificates, paired clients |
 | `/srv/steam/wolf/profile-data/user/WolfSteam/` | Steam's home (`/home/retro` inside the container), library in `.local/share/Steam/steamapps` |
 | `/srv/steam/games` → `.../WolfSteam/Games` | Non-Steam games (Inscryption, SotC, Sekiro, Ghost of Tsushima, BOTW + Cemu). Steam sees it as `/home/retro/Games`; also the Samba share `games` ([file sharing](README.md#file-sharing-samba)) |
 
@@ -60,6 +60,7 @@ Wolf's container images (wolf, wolf-ui, steam, ~15 GB) are in `/var/lib/docker` 
 ## Using it
 
 - **Pair a client:** open the server in Moonlight, note the PIN, then open the `Insert pin at http://...:47989/pin/#...` link from `docker logs wolf` and enter it.
+- **Two Steam tiles**, same Steam home and library: **Steam** starts in Offline Mode (friends don't see what the server plays); **Steam Online (STS2)** starts online, for Slay the Spire 2 cloud saves. `/srv/steam/wolf/cfg/40-steam-mode.sh` is mounted into both as `/etc/cont-init.d/40-steam-mode.sh` and sets `WantsOfflineMode` in `loginusers.vdf` before Steam starts (online when the app has `STEAM_ONLINE=1`). Quit one session before opening the other.
 - **Restart a stuck stream:** on the Retroid, Start+Select+L1+R1, then long-press the app → *Quit session*. Last resort: `docker restart wolf`.
 - **Non-Steam Windows games:** copy the folder to `/srv/steam/games`, then in Steam *Add a Non-Steam Game* → `/home/retro/Games/...exe` → *Properties → Compatibility* → force Proton.
 - **GOG installers** (`setup_*.exe` + `.bin`): unpack them on the server with `innoextract` (in a throwaway `debian:12-slim` container) into `/srv/steam/games/<Game>`, rather than running the installer under Proton. `innoextract -t` checks the installer's checksums first. Drop installer leftovers (`app/`, `commonappdata/`, `__redist/`).
