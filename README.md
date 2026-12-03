@@ -78,7 +78,7 @@ Details: [architecture/networking-and-security.md](architecture/networking-and-s
 | Backups | 🟡 on-site only | Nightly VM backup (05:00), app database dumps (04:40), photo copy on fastpool (04:10), game worlds; **nothing off-site**; no test restore yet |
 | Drives | 🟠 `sdj` due for replacement | Pending sectors rose again; hddpool is raidz1 ([incident log](runbooks/incident-log.md)) |
 | Public exposure | 🟡 small | Portfolio, Mush + its API (Cloudflare Tunnel), game servers (no whitelist/password) |
-| GPU | 🟢 in use | ~6 of 8 GB VRAM: Ollama, Jellyfin, Whisper when used; game mode frees it while streaming; driver 615 |
+| GPU | 🟢 in use | ~6 of 8 GB VRAM: Ollama, Jellyfin, Whisper when used; game mode frees it while streaming; driver 610 (pinned) |
 | Updates | 🟢 kernel 6.1.0-53 running | No automatic updates |
 
 ## 📌 Current Focus & Roadmap

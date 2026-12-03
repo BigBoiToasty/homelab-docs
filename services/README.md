@@ -90,7 +90,7 @@ To regenerate this table from the live system: the audit script's "Where contain
 ## Docker engine settings
 
 - `/etc/docker/daemon.json` registers the `nvidia` runtime and rotates container logs (`max-size 10m`, `max-file 3`). Containers pick up the log setting when they're recreated.
-- NVIDIA container toolkit 1.20.1, driver 615. Containers get the GPU through the toolkit. If it's missing, GPU containers fail to start with `could not select device driver "nvidia"` ([ai-tools](ai-tools.md#ollama-on-the-gpu)).
+- NVIDIA container toolkit 1.20.1, driver 610 (pinned). Containers get the GPU through the toolkit. If it's missing, GPU containers fail to start with `could not select device driver "nvidia"` ([ai-tools](ai-tools.md#ollama-on-the-gpu)).
 - Only Supabase and Immich pin image versions; everything else uses `:latest`, so updates happen whenever you `docker compose pull`.
 
 ## Leftovers on disk (safe to delete after a look)
