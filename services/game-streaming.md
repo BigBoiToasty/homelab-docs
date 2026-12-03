@@ -33,6 +33,8 @@ docker rm $(docker create --mount source=nvidia-driver-vol,destination=/usr/nvid
 docker compose -f ~/docker/gaming/docker-compose.yml up -d wolf
 ```
 
+Then check `docker logs wolf | grep 'Using h264'` says `nvcodec`. If Wolf started while the old kernel module was still loaded (reboot pending), GStreamer caches the NVIDIA plugin as broken and Wolf falls back to software `x264`, which survives restarts. Fix after the reboot: `docker exec wolf rm /root/.cache/gstreamer-1.0/registry.x86_64.bin && docker restart wolf`.
+
 ## Game mode (automatic)
 
 | Piece | What it does |

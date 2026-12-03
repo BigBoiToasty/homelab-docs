@@ -6,6 +6,12 @@ Everything that has gone wrong, newest first: what it looked like, why it happen
 
 ---
 
+### 2026-12-02 · Wolf streamed with the CPU encoder after the driver downgrade ✅
+- **Symptom:** after the 615 → 610.57.04 downgrade and reboot, the first test stream got no video (Moonlight: `No video received from host`) and Wolf's log said `Using h264 encoder: x264`.
+- **Cause:** the driver volume was rebuilt and Wolf started before the reboot, so the 610 libraries ran against the still-loaded 615 kernel module (`cuInit ... CUDA_ERROR_SYSTEM_DRIVER_MISMATCH`). GStreamer cached the NVIDIA plugin as broken in `/root/.cache/gstreamer-1.0/` inside the Wolf container and didn't retry it after the reboot or on `docker restart`.
+- **Fix (same day):** deleted that registry file and restarted Wolf; it picked `nvcodec` again. The rebuild steps in [game streaming](../services/game-streaming.md) now include the check.
+- **If it comes back:** `docker logs wolf | grep 'Using h264'` should say `nvcodec`.
+
 ### 2026-11-23 · VNC open on the public IPv6 address ✅
 - **Symptom:** the audit showed `x11vnc` listening on `[::]:5900` with no password. A test from the VM to its own public IPv6 address got a VNC greeting (`RFB 003.008`). LAN IPv4 on 5900 is refused.
 - **Cause:** screen 2's `x11vnc` (started 2026-11-07 by `agent-chrome`, `-rfbport 5901 -listen <tailnet-ip> -noipv6`) still opens an IPv6 listener on the default port 5900. It shows that Chrome's screen.
