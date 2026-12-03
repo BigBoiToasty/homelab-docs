@@ -38,4 +38,4 @@ Thumbnails and encoded videos can be regenerated from the admin **Jobs** page. R
 Capped at 4 GiB (server) and 2 GiB (machine learning) since it filled the VM's RAM in September ([incident log](../runbooks/incident-log.md)). Game mode stops the ML container while a game streams ([game streaming](game-streaming.md#game-mode-automatic)).
 
 - To do: in the admin UI, lower job concurrency and run big jobs (face detection, smart search re-index) overnight ([roadmap](../roadmap/ROADMAP.md)).
-- Optional: give the ML container the GPU (driver 610 supports it), or move the library to `fastpool/photos`, the ZFS dataset that was created for it.
+- Optional: give the ML container the GPU (driver 615 supports it), or move the library to `fastpool/photos`, the ZFS dataset that was created for it.

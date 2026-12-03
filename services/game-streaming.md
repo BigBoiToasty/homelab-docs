@@ -21,14 +21,14 @@ Moonlight (Retroid, laptop)  ◄── video/audio ──  Wolf (host network, N
 | `WOLF_RENDER_NODE` | `/dev/dri/renderD129` | The VM has two GPUs; `renderD128` is the virtio display, `renderD129` the RTX |
 | `WOLF_USE_ZERO_COPY` | `FALSE` | Zero-copy crashes on the second app launch on NVIDIA ([wolf#501](https://github.com/games-on-whales/wolf/issues/501)) |
 | `HOST_APPS_STATE_FOLDER` | `/srv/steam/wolf` | App homes (Steam library, saves) and Wolf's own `cfg/` (config, pairing keys) live on the games disk, not in the VM backup. Losing it only means re-downloading games and re-pairing clients |
-| NVIDIA driver | named volume `nvidia-driver-vol`, built from GoW's `nvidia-driver` Dockerfile for driver 610.57.04 | Manual method; the container-toolkit method has an open EGL bug. **Rebuild after every NVIDIA driver update** (below) |
+| NVIDIA driver | named volume `nvidia-driver-vol`, built from GoW's `nvidia-driver` Dockerfile for driver 615.71.09 | Manual method; the container-toolkit method has an open EGL bug. **Rebuild after every NVIDIA driver update** (below) |
 | udev rules | `/etc/udev/rules.d/85-wolf.rules` (from the Wolf repo) | Virtual gamepads via `/dev/uinput` and `/dev/uhid` |
 
 Rebuilding the driver volume after a driver update. The local Dockerfile change points apt at `mirrors.edge.kernel.org`, because `archive.ubuntu.com` was too slow from this network to finish:
 
 ```bash
 cd ~/docker/gaming && docker build -t gow/nvidia-driver:latest -f nvidia-driver.Dockerfile --build-arg NV_VERSION=$(cat /sys/module/nvidia/version) .
-docker compose -f ~/docker/gaming/docker-compose.yml stop wolf && docker volume rm nvidia-driver-vol
+docker compose -f ~/docker/gaming/docker-compose.yml rm -sf wolf && docker volume rm nvidia-driver-vol
 docker rm $(docker create --mount source=nvidia-driver-vol,destination=/usr/nvidia gow/nvidia-driver:latest sh)
 docker compose -f ~/docker/gaming/docker-compose.yml up -d wolf
 ```

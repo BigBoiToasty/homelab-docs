@@ -53,6 +53,7 @@ Wolf streams Steam games from the RTX to the Retroid Pocket Flip 2 (Moonlight). 
 
 ## ✅ Done
 
+- ✅ NVIDIA driver back to 615.71.09 after the 610 test; Wolf driver volume rebuilt, NVENC confirmed (2026-12-03). → [game-streaming](../services/game-streaming.md)
 - ✅ VNC port 5900 closed: screen 2's x11vnc had an unwanted IPv6 listener with no password (2026-11-23). → [incident log](../runbooks/incident-log.md)
 - ✅ Game streaming: Wolf + Moonlight on the Retroid, 300 GiB games disk with Backup off, automatic game mode that frees the GPU, Slay the Spire 2 at 1080p60 (2026-11-23). → [game-streaming](../services/game-streaming.md)
 - ✅ Samba shares `games` and `transfer` (LAN + tailnet, login required) (2026-11-23). → [services](../services/README.md#file-sharing-samba)

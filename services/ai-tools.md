@@ -29,7 +29,7 @@ Workflows are private and not described here. API key for edits: in Vaultwarden,
 
 | | Now |
 |---|---|
-| Driver | NVIDIA 610.57.04 from NVIDIA's own apt repo, held there by `nvidia-driver-pinning-610.57.04`. Held back from 615, which ProtonDB reports breaks Ghost of Tsushima (black screen). Tested 2026-12-02: Ghost is still black on the stream with 610 (it renders, ~28 fps), so the pin doesn't fix it; unpin by removing that package |
+| Driver | NVIDIA 615.71.09 from NVIDIA's own apt repo, not pinned. 610.57.04 was tried 2026-12-02 for Ghost of Tsushima and didn't fix it, so it went back to 615 on 2026-12-03; rollback files for 610 are in `/root/nvidia-rollback` |
 | Speed | ~63 tokens/s with `qwen3:8b` |
 | GPU memory | ~5.4 of 8 GB, held permanently |
 | System RAM | ~0.5–1 GB for the `llama-server` process right after a load; its prompt cache can add up to 1 GiB more (see below). Container capped at 3 GiB |

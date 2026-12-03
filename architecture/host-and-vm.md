@@ -58,7 +58,7 @@ The first attempt froze the VM; what fixed it is in the [incident log](../runboo
 | CPU | 8 vCPU (all host threads), type `host` (shows as i3-12100, AVX2 available). 8 since 2026-10-11 |
 | RAM | 22 GB (22528 MB) since 2026-10-11, ballooning off, plus an 8 GB swapfile (empty after boot) |
 | Disks | `scsi0` boot 502 GB, `scsi1` data 1.5 TB (`/mnt/tank`), `scsi2` photo copy 150 GB, `scsi3` games 300 GiB. Details below |
-| GPU | RTX 2060 SUPER, NVIDIA driver 610.57.04, pinned (open kernel module) + container toolkit 1.20.1. Used by Ollama and Jellyfin |
+| GPU | RTX 2060 SUPER, NVIDIA driver 615.71.09 (open kernel module) + container toolkit 1.20.1. Used by Ollama and Jellyfin |
 | QEMU guest agent | **On** in Proxmox and in the VM (2026-09-26) |
 
 ### Core services on the VM
