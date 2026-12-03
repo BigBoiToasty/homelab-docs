@@ -30,6 +30,7 @@ Wolf streams Steam games from the RTX to the Retroid Pocket Flip 2 (Moonlight). 
 - [ ] Test streaming away from home (Tailscale on the Retroid).
 - [ ] Retest the Shadow of the Colossus PS4 port when a faster release comes out (v0.76.2: 16–26 FPS, CPU-bound).
 - [ ] Optional: FileBrowser for browser uploads, if Samba isn't enough.
+- [ ] **Ghost of Tsushima: black screen on the stream** (shelved 2026-12-02). The game renders (~28 fps in its log) but its frames never reach Wolf's compositor; the 610 driver didn't fix it. Retry after a Wolf, GE-Proton or vkd3d-proton update. Untried: `gamescope -f -- %command%` as launch options, a monitor on the 2060 outside Wolf, Sunshine for this one game.
 
 ## 🟡 Mid-term infrastructure upgrades
 
