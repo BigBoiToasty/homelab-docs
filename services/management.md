@@ -14,6 +14,7 @@
 | prometheus | `prom/prometheus:latest` | `127.0.0.1:9090` (Grafana uses `prometheus:9090`; since 2026-11-03) | volume `monitoring_prometheus_data`; config `~/docker/management/prometheus.yml` | Scrape jobs: `debian-vm` (node_exporter), `gpu` (nvidia-exporter), `pve-host` (node exporter on the Proxmox host, `<host>:9100`) |
 | node_exporter | `prom/node-exporter:latest` | internal 9100 | reads `/` read-only | VM CPU/RAM/disk metrics |
 | nvidia-exporter | `utkuozdemir/nvidia_gpu_exporter:1.3.1` | internal 9835 | GPU via the NVIDIA runtime | RTX 2060 SUPER VRAM, temperature, load, encoder, power |
+| diun | `crazymax/diun:latest` | none | `./diun-data`; webhook from `./secrets/` (read-only) | Checks every running image daily at 09:00 and posts new versions to `#homelab`. Notifies only; updating stays manual. Locally built images (such as `terraria-local`) log a harmless warning |
 | grafana | `grafana/grafana:latest` | 3005→3000 | volume `monitoring_grafana_data`; provisioning `~/docker/management/grafana/` | Served from the sub-path `/grafana/` (`GF_SERVER_SERVE_FROM_SUB_PATH`), so direct access is `http://<vm>:3005/grafana/`. Embedding allowed for the monitor page |
 
 **Who can reach it:** LAN + tailnet by port; Vaultwarden also by name over Tailscale. None are on the internet.
@@ -58,6 +59,7 @@ Two sources post to Discord `#homelab`. They use the normal internet connection,
 - Any failed systemd unit.
 - Backups: no new Terraria tar or app dump in 26 h; the Immich photo copy log not reporting `OK`.
 - Tailscale down on the VM, the watchdog having restarted it, the Proxmox host offline on the tailnet, or a key expiring within 14 days.
+- Monthly patch reminder: `homelab-patch-reminder.timer` (1st, 10:00) runs `/usr/local/bin/homelab-patch-reminder.py`.
 - To silence an alert, add its key (e.g. `container:gluetun`) to `/etc/homelab-alerts/silence`. Test with `homelab-alerts.py --dry-run`. The webhook URL is in Vaultwarden, copied under `~/docker/management/secrets/`.
 
 **Gaps:**

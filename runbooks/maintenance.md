@@ -29,7 +29,9 @@ grep -h 'Finished Backup\|ERROR' /hddpool/backups/dump/vzdump-qemu-100-*.log | t
 | 04:30 | VM (`fstrim.timer`, override in `/etc/systemd/system/fstrim.timer.d/override.conf`) | Trim deleted blocks on `/` and `/mnt/tank`, so the backup skips them |
 | 04:40 | VM (root cron) | `app-db-dumps.sh`: Vaultwarden, n8n, Immich, Supabase, Uptime-Kuma and Jellyfin databases → `/root/backups/app-dumps/<date>/` ([below](#nightly-app-database-dumps)) |
 | 05:00 | Proxmox host (Datacenter → Backup) | vzdump of VM 100's boot disk to `hddpool-backups`, keep 7; ~1–3 h |
-| ~06:00–07:00 | VM (`apt-daily-upgrade.timer`, randomized) | Package list refresh only (no automatic upgrades) |
+| ~06:00–07:00 | VM (`apt-daily-upgrade.timer`, randomized) | `unattended-upgrades`: Debian **security** updates only, no kernel or NVIDIA, never reboots (`/etc/apt/apt.conf.d/52homelab-unattended`) |
+| 09:00 daily | `diun` container | Posts to Discord `#homelab` when a running image has a newer version |
+| 1st of the month 10:00 | VM (`homelab-patch-reminder.timer`) | Posts the monthly patch-round reminder (pending apt updates, reboot needed) to `#homelab` |
 | every 24 h from container start | VM (`mc-backup`) | Minecraft world → `/mnt/tank/backups/minecraft` |
 | every 5 min | VM (root cron) | Portfolio: pull from GitHub and rebuild if `main` changed ([web-apps](../services/web-apps.md#updating)) |
 | every 5 min | VM (root cron) | Mush: `mush-update.sh` pulls, tests, builds and swaps if `main` changed ([web-apps](../services/web-apps.md)) |
@@ -57,7 +59,9 @@ Most things come back on their own (Docker containers, cloudflared, Tailscale, c
 
 ## Update containers
 
-Monthly is a good rhythm. Do the internet-facing stacks first (`gaming`, `portfolio`).
+Monthly (the reminder posts on the 1st; Diun posts as new images appear). Do the internet-facing stacks first (`gaming`, `portfolio`).
+
+**Careful:** a plain `docker compose up -d` also starts containers stopped on purpose (`qbittorrent` in `media`). Name the services, e.g. `docker compose up -d --no-deps jellyfin sonarr ...`. In `gaming`, leave `wolf` out unless you mean to update streaming, and `terraria` is built locally (`docker compose build terraria`).
 
 ```bash
 cd ~/docker/<stack>            # gaming, portfolio, media, management, ai-tools, immich, reverse-proxy
@@ -74,13 +78,13 @@ docker image prune -f          # delete the old image layers
 
 ```bash
 apt update && apt list --upgradable
-apt upgrade
+apt full-upgrade
 # If the kernel or NVIDIA driver was upgraded, reboot, then follow "After a reboot".
 ```
 
 **NVIDIA driver upgraded?** Also rebuild Wolf's driver volume, or game streaming breaks: [game-streaming → Settings](../services/game-streaming.md#settings-that-differ-from-wolfs-quickstart).
 
-**NVIDIA packages:** never remove them with a wildcard like `apt purge libnvidia-*`. That also matches `libnvidia-container1`, which takes the NVIDIA Container Toolkit with it, and the GPU containers stop starting (this happened on 2026-09-26). Check what apt will remove before confirming. The driver comes from NVIDIA's apt repo (`nvidia-official.list`), so `apt upgrade` can move it to a newer major version. Reboot afterwards and do the GPU check above.
+**NVIDIA packages:** never remove them with a wildcard like `apt purge libnvidia-*`. That also matches `libnvidia-container1`, which takes the NVIDIA Container Toolkit with it, and the GPU containers stop starting (this happened on 2026-09-26). Check what apt will remove before confirming. The driver comes from NVIDIA's apt repo (`nvidia-official.list`), so `apt upgrade` can move it to a newer major version. **It's held at 615** (`apt-mark hold` on the NVIDIA packages, since 2026-12-03), so a patch round skips it. To change drivers on purpose: `apt-mark unhold $(apt-mark showhold | grep -i nvidia)`, upgrade, reboot, rebuild Wolf's driver volume, then hold again.
 
 ## Changing a container's data folder
 

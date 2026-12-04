@@ -22,7 +22,7 @@ Everything that has gone wrong, newest first: what it looked like, why it happen
 - **Symptom:** `terraria` has restarted 791 times since it was created; 30–70 times a day since at least 2026-11-16 (Docker log: `restarting container ... exitCode=0`). The log shows no crash and no "Saving before exit", so progress since the last autosave is lost each time, and players are dropped.
 - **Cause:** not found yet. Exit code 0 means the server quits on its own rather than crashing. Suspects: its console reading end-of-input, or the TCP checks from Uptime-Kuma / Playit.
 - **Not caught by alerts:** the container is back up within seconds, so neither Uptime-Kuma nor `homelab-alerts` see it down.
-- **Now:** stopped on 2026-11-23 since nobody plays; `container:terraria` is silenced in `/etc/homelab-alerts/silence`. Before starting it again, find the cause and remove the silence line.
+- **Then:** stopped 2026-11-23 and silenced. **2026-12-03:** started again on 1.4.6.2 (the old image couldn't host new clients), silence removed, cause still unknown. If the restart count climbs, stop it again.
 - **If it comes back:** `docker inspect terraria -f '{{.RestartCount}}'` and `journalctl -u docker | grep 'restarting container' | grep -c terraria`.
 
 ### 2026-11-04 · Host NIC froze, everything lost internet 🟡

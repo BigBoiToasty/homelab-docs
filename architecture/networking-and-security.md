@@ -230,7 +230,7 @@ Internal-only (exposed, not published): node_exporter `9100`, nvidia-exporter `9
 | 4 | Medium | `homepage` mounts the Docker socket **read-write** (`wolf` too, but it needs it: finding 11) | Add `:ro` for homepage. |
 | 5 | Medium | Secrets written literally in compose files: Gluetun `WIREGUARD_PRIVATE_KEY` (`media`), Minecraft/mc-backup `RCON_PASSWORD` and Playit `SECRET_KEY` (`gaming`) | Move to each project's `.env`, reference as `${VAR}`. |
 | 6 | Accepted | `.env` files are mode `644` | Only root and the owner log in (owner, 2026-10-04). |
-| 7 | Low | No `unattended-upgrades` | Update monthly (`apt update && apt full-upgrade`). |
+| 7 | ✅ Fixed 2026-12-03 | No `unattended-upgrades` | Security updates install daily (no kernel/NVIDIA, no reboot); full patch round monthly with a Discord reminder ([maintenance](../runbooks/maintenance.md#update-the-os)). |
 | 8 | Low | avahi and rpcbind listening with no consumer | `systemctl disable --now avahi-daemon rpcbind`. |
 | 9 | ✅ Fixed 2026-11-23 | Screen 2's `x11vnc` also listened on `[::]:5900` with no password (despite `-noipv6`), reachable on the VM's public IPv6 address | `agent-chrome` now starts x11vnc with `-rfbportv6 -1`; nothing listens on 5900 unless screen 1 is started |
 | 10 | Medium (unverified) | IPv6 has no NAT: every port published on `[::]` (most apps, Samba, Wolf) is reachable on the VM's public IPv6 address unless the router's IPv6 firewall blocks inbound traffic. The VM's own IPv6 `INPUT` policy is `ACCEPT` | Check the router blocks unsolicited inbound IPv6 (most do by default). If not: an `ip6tables` rule on `enp6s18` allowing only established traffic |

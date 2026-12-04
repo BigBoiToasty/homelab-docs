@@ -12,7 +12,8 @@
 Things that can lose data or are one-line fixes.
 
 - [ ] **Check the router blocks inbound IPv6**: everything published on `[::]` depends on it. → [finding 10](../architecture/networking-and-security.md#62-findings-and-recommended-fixes)
-- [ ] **Terraria is stopped** (it restarted itself 30–70 times a day). Only if someone wants to play: find the cause, start it, remove `container:terraria` from the alert silence list, un-pause its Kuma monitor. → [incident log](../runbooks/incident-log.md)
+- [ ] **Terraria:** running again on 1.4.6.2 (2026-12-03); un-pause its Kuma monitor, and check `docker inspect terraria -f '{{.RestartCount}}'` stays low. → [incident log](../runbooks/incident-log.md)
+- [ ] **Patch the Proxmox host** (UI: node → Updates → Upgrade, reboot when convenient).
 - [ ] **Replace HDD `sdj`** in hddpool: pending sectors rose again (1 → 2) and it has 1 offline uncorrectable. hddpool is raidz1, so this disk is its only spare margin. → [incident-log](../runbooks/incident-log.md#2026-10-26--hdd-sdj-pending-sectors-rose-again-)
 - [ ] **Reseat the 256 GB M.2 SSD in the Proxmox host** (connection errors; flash healthy), then recheck its SMART counters. → [host-and-vm.md](../architecture/host-and-vm.md#proxmox-host)
 - [ ] **Off-site copy** of the photos, database dumps and secrets (e.g. Backblaze B2).
@@ -44,7 +45,7 @@ Wolf streams Steam games from the RTX to the Retroid Pocket Flip 2 (Moonlight). 
 
   → [services/media.md](../services/media.md)
 - [ ] **Homelab monitor (prototype live 2026-10-25):** fix the Grafana dashboards; the owner looked at them and they're not what they want yet (changes to be listed later; edit `make-dashboards.py`, not the JSON). Then add `grafana.db` to the nightly dumps. Later: cAdvisor for per-container stats, a SMART exporter on the host. → [services/management.md](../services/management.md#homelab-monitor-httpsmonitorexamplecom)
-- [ ] **Patching from now on:** `apt update && apt full-upgrade` monthly (or `unattended-upgrades`), and `docker compose pull` for the internet-facing containers (portfolio nginx, Mush nginx, Supabase Kong/auth/rest/storage/realtime, Minecraft, Playit).
+- [ ] **Upgrade Supabase** (Mush's backend, internet-facing): every image is pinned, Kong from mid-2025. Follow upstream's self-hosting compose and upgrade the set together. Also later: Immich within v3 (read notes), Uptime-Kuma v2.
 
 ## ⚪ Backlog / wishlist
 
@@ -53,6 +54,8 @@ Wolf streams Steam games from the RTX to the Retroid Pocket Flip 2 (Moonlight). 
 
 ## ✅ Done
 
+- ✅ Patching set up: first full round (apt incl. kernel, all `:latest` stacks except Wolf/Immich/Supabase), daily Debian security updates, Diun new-image posts and a monthly reminder in `#homelab`; NVIDIA held at 615 (2026-12-03). → [maintenance](../runbooks/maintenance.md#update-containers)
+- ✅ Terraria on 1.4.6.2 via a local image (2026-12-03). → [gaming](../services/gaming.md)
 - ✅ NVIDIA driver back to 615.71.09 after the 610 test; Wolf driver volume rebuilt, NVENC confirmed (2026-12-03). → [game-streaming](../services/game-streaming.md)
 - ✅ VNC port 5900 closed: screen 2's x11vnc had an unwanted IPv6 listener with no password (2026-11-23). → [incident log](../runbooks/incident-log.md)
 - ✅ Game streaming: Wolf + Moonlight on the Retroid, 300 GiB games disk with Backup off, automatic game mode that frees the GPU, Slay the Spire 2 at 1080p60 (2026-11-23). → [game-streaming](../services/game-streaming.md)
