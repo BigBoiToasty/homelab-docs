@@ -56,6 +56,7 @@ Wolf streams Steam games from the RTX to the Retroid Pocket Flip 2 (Moonlight). 
 
 - ✅ Patching set up: first full round (apt incl. kernel, all `:latest` stacks except Wolf/Immich/Supabase), daily Debian security updates, Diun new-image posts and a monthly reminder in `#homelab`; NVIDIA held at 615 (2026-12-03). → [maintenance](../runbooks/maintenance.md#update-containers)
 - ✅ Terraria on 1.4.6.2 via a local image (2026-12-03). → [gaming](../services/gaming.md)
+- ✅ Cleanup: build cache, npm/apt caches, unused images, kernels 6.1.0-51/52, old config and cert backups, old Ghost prefix removed; disk 135 → 102 GB (2026-12-03).
 - ✅ NVIDIA driver back to 615.71.09 after the 610 test; Wolf driver volume rebuilt, NVENC confirmed (2026-12-03). → [game-streaming](../services/game-streaming.md)
 - ✅ VNC port 5900 closed: screen 2's x11vnc had an unwanted IPv6 listener with no password (2026-11-23). → [incident log](../runbooks/incident-log.md)
 - ✅ Game streaming: Wolf + Moonlight on the Retroid, 300 GiB games disk with Backup off, automatic game mode that frees the GPU, Slay the Spire 2 at 1080p60 (2026-11-23). → [game-streaming](../services/game-streaming.md)

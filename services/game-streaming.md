@@ -57,7 +57,7 @@ Then check `docker logs wolf | grep 'Using h264'` says `nvcodec`. If Wolf starte
 | `/srv/steam/wolf/profile-data/user/WolfSteam/` | Steam's home (`/home/retro` inside the container), library in `.local/share/Steam/steamapps` |
 | `/srv/steam/games` → `.../WolfSteam/Games` | Non-Steam games (Inscryption, SotC, Sekiro, Ghost of Tsushima, BOTW + Cemu). Steam sees it as `/home/retro/Games`; also the Samba share `games` ([file sharing](README.md#file-sharing-samba)) |
 
-Wolf's container images (wolf, wolf-ui, steam, ~15 GB) are in `/var/lib/docker` on the boot disk.
+Wolf's container images (wolf, steam, nvidia-driver, ~10 GB) are in `/var/lib/docker` on the boot disk.
 
 ## Using it
 

@@ -29,7 +29,7 @@ Diagram and full detail: [architecture/networking-and-security.md §3](../archit
 
 ## Settings (restored 2026-10-12)
 
-The apps' settings from before the 2026-09-08 path change were copied back from `/root/docker/media/config/<app>` (Sep 7) and adjusted for the current setup: qBittorrent is reached at `gluetun` (it shares gluetun's network), and Sonarr and Radarr translate qBittorrent's `/downloads/` to their `/media/downloads/`. Backups of the old and the replaced settings, and the script that did it: `/root/docker/media/config-backups/2026-10-12/`.
+The apps' settings from before the 2026-09-08 path change were copied back from `/root/docker/media/config/<app>` (Sep 7) and adjusted for the current setup: qBittorrent is reached at `gluetun` (it shares gluetun's network), and Sonarr and Radarr translate qBittorrent's `/downloads/` to their `/media/downloads/`. (Backups of the old and replaced settings were deleted 2026-12-03.)
 
 | App | Settings |
 |---|---|
