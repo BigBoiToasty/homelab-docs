@@ -17,7 +17,7 @@ Game mode stops n8n, Ollama and Stirling-PDF while a game streams ([game streami
 
 ## n8n
 
-Workflows are private and not described here. API key for edits: in Vaultwarden, copied under `~/docker/management/secrets/`; old workflow versions are in `config-backups/`.
+Workflows are private and not described here. API key for edits: in Vaultwarden, copied under `~/docker/management/secrets/`.
 
 **Gmail credential:** the Google OAuth app is published (since 2026-10-04), so the token no longer expires every 7 days. If it says "refresh token expired" anyway, reconnect it in n8n ([incident log](../runbooks/incident-log.md)).
 
