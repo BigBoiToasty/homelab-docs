@@ -8,7 +8,7 @@
 | Container | Image | Ports | Memory cap | Data lives in | Notes |
 |---|---|---|---|---|---|
 | n8n | `docker.n8n.io/n8nio/n8n:latest` | `172.17.0.1:5678` (docker0 only, since 2026-11-03) | 1 GiB | `/docker/appdata/n8n → /home/node/.n8n` (9 MB) | Owner account set up (login required). Served at `https://n8n.example.com` (tailnet-only). |
-| ollama | `ollama/ollama:latest` | `172.17.0.1:11434` (docker0 only, since 2026-11-03; n8n uses `ollama:11434`) | 3 GiB (since 2026-10-03) | `/docker/appdata/ollama` (4.9 GB) | Model `qwen3:8b` (5.2 GB), 100 % on the GPU. `OLLAMA_KEEP_ALIVE=-1` (model stays loaded), `LLAMA_ARG_CACHE_RAM=1024` (prompt cache capped at 1 GiB). **No authentication** on its API. |
+| ollama | `ollama/ollama:latest` | `172.17.0.1:11434` (docker0 only, since 2026-11-03; n8n uses `ollama:11434`) | 3 GiB (since 2026-10-03) | `/docker/appdata/ollama` (11 GB) | Model `qwen3.5:9b` (6.6 GB; `qwen3:8b` kept as a fallback), 100 % on the GPU. `OLLAMA_KEEP_ALIVE=-1` (model stays loaded), `LLAMA_ARG_CACHE_RAM=1024` (prompt cache capped at 1 GiB). **No authentication** on its API. |
 | stirling-pdf | `frooodle/s-pdf:latest` | 8081→8080 | 1 GiB | `/mnt/tank/stirling-pdf/extraConfigs → /configs` | **No login** (`DOCKER_ENABLE_SECURITY=false`). Served at `https://pdf.example.com` (tailnet-only). |
 
 **Who can reach it:** tailnet (by domain name) and LAN (by port). Not the internet.
@@ -30,8 +30,8 @@ Workflows are private and not described here. API key for edits: in Vaultwarden,
 | | Now |
 |---|---|
 | Driver | NVIDIA 615.71.09 from NVIDIA's own apt repo, held with `apt-mark hold` (620 is out; moving needs a Wolf rebuild). 610.57.04 was tried 2026-12-02 for Ghost of Tsushima and didn't fix it, so it went back to 615 on 2026-12-03; rollback files for 610 are in `/root/nvidia-rollback` |
-| Speed | ~63 tokens/s with `qwen3:8b` |
-| GPU memory | ~5.4 of 8 GB, held permanently |
+| Speed | ~53 tokens/s with `qwen3.5:9b` (thinking on: ~19 s per email) |
+| GPU memory | ~6.5 of 8 GB, held permanently |
 | System RAM | ~0.5–1 GB for the `llama-server` process right after a load; its prompt cache can add up to 1 GiB more (see below). Container capped at 3 GiB |
 | Keep-alive | `OLLAMA_KEEP_ALIVE=-1` in `~/docker/ai-tools/docker-compose.yml` |
 | Prompt cache | `LLAMA_ARG_CACHE_RAM=1024` in the same file |
@@ -47,8 +47,6 @@ After editing the compose file, run `docker compose up -d` in `~/docker/ai-tools
 ### Ollama prompt cache
 
 Ollama's `llama-server` keeps a prompt cache in **system RAM** (default up to 8 GiB) even though the model is on the GPU. With keep-alive `-1` it only grows; on 2026-10-03 it reached ~5.5 GB and filled the VM. Since then `LLAMA_ARG_CACHE_RAM=1024` caps the cache at 1 GiB and the container has a 3 GiB limit. A plain `docker restart` doesn't apply compose changes; use `docker compose up -d ollama`.
-
-`qwen3:8b` thinks before answering unless a request sets `think: false`, which takes about twice as long.
 
 ## Stirling-PDF memory
 

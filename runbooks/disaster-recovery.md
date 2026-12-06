@@ -170,7 +170,7 @@ Only when no VM backup exists. Order matters; each step depends on the previous.
 | **Jellyfin / *arr / Kavita / LazyLibrarian / Uptime-Kuma / Homepage** | Stop → restore the respective `/docker/media/config/<app>` dir → start | SQLite databases; stop the container first. Media files themselves are re-acquirable. |
 | **qBittorrent** | Restore `/home/<user>/docker/media/config/qbittorrent` (or the new canonical path) | Contains `.torrent` fastresume files; downloads resume from `/mnt/tank/media/downloads`. |
 | **Grafana / Prometheus** | `docker run --rm -v monitoring_grafana_data:/v -v $PWD:/b alpine tar czf /b/grafana.tgz -C /v .` (and reverse) | Prometheus TSDB is disposable; Grafana dashboards are worth backing up or provisioning as code. |
-| **Ollama / Stirling data** | `docker exec ollama ollama pull qwen3:8b`; Stirling needs only its `extraConfigs` settings (skip `heap_dumps/`) | No restore needed. |
+| **Ollama / Stirling data** | `docker exec ollama ollama pull qwen3.5:9b`; Stirling needs only its `extraConfigs` settings (skip `heap_dumps/`) | No restore needed. |
 | **Certificates** | `certbot certonly --dns-cloudflare …` re-issues in ~1 min; rate limit is 50/week per domain | Back up `/etc/letsencrypt` only for convenience. After re-issue, `docker exec nginx-proxy nginx -s reload`. |
 | **Cloudflare Tunnel** | Restore `/etc/cloudflared/token` or create a new connector token in the dashboard | Ingress rules live in Cloudflare, not on the VM. |
 | **Tailscale node identity** | `/var/lib/tailscale/tailscaled.state` | Restoring it keeps the same node/IP; otherwise re-auth and update any peer ACLs. |
