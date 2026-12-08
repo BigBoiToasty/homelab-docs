@@ -5,6 +5,7 @@ Helper scripts for the homelab. Run them on VM 100 as root.
 | Script | What it does | Changes anything? |
 |---|---|---|
 | [`audit-homelab.sh`](audit-homelab.sh) | Takes a full, redacted snapshot of the VM as Markdown, used to keep these docs accurate | No, read-only |
+| [`leak-check.sh`](leak-check.sh) | Git hooks that block commits containing secrets or personal data | No, it only refuses commits |
 | [`add-site.sh`](add-site.sh) | Adds a new `https://<name>.example.com` site to the `nginx-proxy` container using the wildcard certificate | Yes: writes one nginx config file and reloads nginx (rolls back if the config is invalid) |
 
 Related (installed on the VM, not in this repo): `/usr/local/bin/app-db-dumps.sh` makes the nightly database dumps ([maintenance runbook](../runbooks/maintenance.md#nightly-app-database-dumps)). `/usr/local/bin/vnc-tailscale.sh` starts/stops the VNC desktop bound to the Tailscale IP ([maintenance runbook](../runbooks/maintenance.md#vnc-desktop-tailscale-only)); `/usr/local/bin/tailscale-watchdog.sh` restarts Tailscale if it hangs (cron, every 5 min).
@@ -37,11 +38,27 @@ bash audit-homelab.sh --show-hosts > ~/audit.md   # real domains/IPs/usernames. 
 - The report file is `chmod 600`, and the script warns if it would be saved inside a git repo. Report names (`audit.md`, `audit-*.md`, `*.audit.md`, `audits/`) are gitignored.
 - It sees only the VM. Proxmox host facts (ZFS pools, `qm config 100`, backup jobs) must be checked on the host.
 
-**Before committing doc changes**, check nothing identifying slipped in:
+**Before committing:** the `leak-check.sh` git hooks check every commit automatically (see below).
+
+## `leak-check.sh`
+
+Blocks a commit if it would publish secrets or personal data. This repo is public.
+
+- **Checks:** lines added in the staged diff, the commit message, and file names (`.env*`, keys, `secrets/`, audit reports).
+- **Rules:** private keys, known API-key formats, webhook URLs, JWTs, URL credentials, password/token values, long random strings, e-mails, LAN and Tailscale IPs, public IPv6, MACs, tailnet names, phone/SSN/card-like numbers.
+- **Your own identifiers** (name, domain, e-mail, address) live outside the repo in `~/.config/homelab-docs/private-patterns` (one regex per line, `chmod 600`). If that file is missing, every commit is blocked.
+- It prints only `file:line` and the rule, never the value.
+
+Install once per clone (git hooks are not committed):
 
 ```bash
-grep -rnE '<your-domain-label>|<your-username>|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.' --include=*.md ~/homelab-docs
+cd ~/homelab-docs
+printf '#!/bin/sh\nexec "$(git rev-parse --show-toplevel)/scripts/leak-check.sh"\n' > .git/hooks/pre-commit
+printf '#!/bin/sh\nexec "$(git rev-parse --show-toplevel)/scripts/leak-check.sh" --msg "$1"\n' > .git/hooks/commit-msg
+chmod +x .git/hooks/pre-commit .git/hooks/commit-msg
 ```
+
+Other uses: `scripts/leak-check.sh --all` scans every tracked file; `--self-test` proves the rules work. If something is a real false positive, `git commit --no-verify` skips the check.
 
 ## `add-site.sh`
 
