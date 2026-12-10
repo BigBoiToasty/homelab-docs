@@ -109,7 +109,7 @@ Only when no VM backup exists. Order matters; each step depends on the previous.
    - Write `/root/.secrets/cloudflare.ini` with `dns_cloudflare_api_token = <YOUR_SECRET>` (`chmod 600`), outside `/etc/letsencrypt`.
    - Issue certificates: `certbot certonly --dns-cloudflare --dns-cloudflare-credentials /root/.secrets/cloudflare.ini -d example.com -d '*.example.com' --deploy-hook 'docker exec nginx-proxy nginx -s reload'`. One wildcard covers every vhost.
    - nginx runs as a container: restore `~/docker/reverse-proxy` (compose + `conf.d/*.conf`). It is started in step 7.
-   - **Cloudflare Tunnel:** install `cloudflared`, restore the tunnel token to `/etc/cloudflared/token` (`chmod 600`) and install the unit with `--token-file`. Ingress rules come back automatically from the Cloudflare dashboard. `systemctl enable --now cloudflared cloudflared-update.timer`.
+   - **Cloudflare Tunnel:** install `cloudflared`, restore the tunnel token to `/etc/cloudflared/token` (`chmod 600`) and install the unit with `--token-file`. Ingress rules come back automatically from the Cloudflare dashboard. `systemctl enable --now cloudflared` (updates come from apt, so no update timer).
 
 6. **Directories:** recreate the bind-mount tree with the ownership the containers expect:
 

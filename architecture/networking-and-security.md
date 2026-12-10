@@ -56,7 +56,7 @@ How it is wired:
 | Property | Value |
 |---|---|
 | Service | `cloudflared.service` (systemd, enabled), binary `/usr/local/bin/cloudflared` |
-| Version | 2026.9.3; the daemon logs that 2026.11.1 is available. `cloudflared-update.timer` exists but is **disabled** |
+| Version | Installed from Cloudflare's apt repository (2026.12.0 on 2026-12-10); updated in the monthly patch round, not by unattended-upgrades (security only). `cloudflared-update.timer` is disabled and can't work: `cloudflared update` refuses apt installs |
 | Mode | Remotely managed: token read from a token file (`--token-file`), not on the command line |
 | Ingress rules | Defined in the Cloudflare dashboard (not visible on the VM). Since 2026-10-11: apex → `http://localhost:8090`; `mush` → `http://localhost:8085`; `supabase` with path regex `^/(auth\|rest\|storage\|realtime)/v1/` → `http://localhost:8000`; everything else → 404. Verified from outside 2026-10-11: Mush 200, `supabase/` 404 (Studio hidden), `/rest/v1/` 401 without a key, sign-up without a Turnstile token refused, realtime websocket 101 |
 | Health | `/ready` on `127.0.0.1:20241` reports 4 ready connections |
