@@ -163,10 +163,12 @@ if ($mask) {
   s/(?<![\w:])fe80:(?::[0-9a-f]{0,4}){1,7}(?:%\w+)?(?![\w:])/[LINK_LOCAL]/gi;
   s/(?<![\w:])[23][0-9a-f]{3}(?::[0-9a-f]{0,4}){2,7}(?![\w:])/[PUBLIC_IPV6]/gi;
 
-  # IPv4: keep RFC1918/loopback/docker, mask tailnet (CGNAT) and public.
+  # IPv4: keep loopback/docker (172.16/12) so the output stays useful; mask the home LAN
+  # (10/8, 192.168/16: the docs never carry LAN addresses), tailnet (CGNAT) and public.
   s{(?<![\w.:])((\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3})(?![\d.])}{
     my ($ip, $a, $b) = ($1, $2, $3);
-    ($a == 10 || $a == 127 || $a == 0 || ($a == 172 && $b >= 16 && $b <= 31)
+    ($mask && ($a == 10 || ($a == 192 && $b == 168))) ? '[LAN_IP]'
+    : ($a == 10 || $a == 127 || $a == 0 || ($a == 172 && $b >= 16 && $b <= 31)
       || ($a == 192 && $b == 168) || ($a == 169 && $b == 254) || $a >= 224) ? $ip
     : ($a == 100 && $b >= 64 && $b <= 127) ? '[TAILNET_IP]'
     : '[PUBLIC_IP]'

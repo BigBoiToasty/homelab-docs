@@ -18,13 +18,19 @@ ENV=${VERIFY_ENV:-$HOME/.config/homelab-docs/verify.env}
 (( EUID == 0 )) || { echo "verify: run as root"; exit 2; }
 
 deep=0; areas=()
-for a in "$@"; do [[ $a == --deep ]] && deep=1 || areas+=("$a"); done
+AREAS="certs nginx public containers gpu media photos backups alerts games network packages"
+for a in "$@"; do
+  if [[ $a == --deep ]]; then deep=1
+  elif [[ " $AREAS " == *" $a "* ]]; then areas+=("$a")
+  else echo "verify: unknown area '$a' (areas: $AREAS)"; exit 2; fi  # a typo must not run zero checks and say PASS
+done
 want() { (( ${#areas[@]} == 0 )) || [[ " ${areas[*]} " == *" $1 "* ]]; }
-fails=0
+fails=0; ran=0
 # check <name> <expected regex> <command...>: PASS if the command's output matches
 check() {
   local name=$1 expect=$2; shift 2
   local out; out=$(timeout 120 bash -c "$*" 2>&1 | tr '\n' ' ' | sed 's/ *$//')  # match the full output; only the display is shortened
+  ran=$((ran + 1))
   if [[ $out =~ $expect ]]; then printf 'PASS  %-34s %s\n' "$name" "${out:0:80}"
   else printf 'FAIL  %-34s got: %s\n' "$name" "${out:0:150}"; fails=$((fails + 1)); fi
 }
@@ -33,11 +39,11 @@ LIVE=/etc/letsencrypt/live/$DOMAIN
 
 if want certs; then
   check "cert file valid > 20 days"     'will not expire' "openssl x509 -in $LIVE/fullchain.pem -noout -checkend $((20 * 86400))"
-  check "nginx serves the cert on disk" '^same$' "a=\$(openssl x509 -in $LIVE/fullchain.pem -noout -fingerprint -sha256); b=\$(openssl s_client -connect 127.0.0.1:443 -servername monitor.$DOMAIN </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256); [ -n \"\$b\" ] && [ \"\$a\" = \"\$b\" ] && echo same || echo different"
+  check "nginx serves the cert on disk" '^same$' "a=\$(openssl x509 -in $LIVE/fullchain.pem -noout -fingerprint -sha256); b=\$(openssl s_client -connect 127.0.0.1:443 -servername monitor.$DOMAIN </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256); case \"\$a\" in *Fingerprint=*) ;; *) echo no-disk-fingerprint; exit;; esac; case \"\$b\" in *Fingerprint=*) ;; *) echo nginx-gave-no-cert; exit;; esac; [ \"\$a\" = \"\$b\" ] && echo same || echo different"
   check "renewal config + reload hook"  'renew_hook = docker exec nginx-proxy' "grep renew_hook /etc/letsencrypt/renewal/$DOMAIN.conf"
   check "renewal timer enabled"         '^enabled' "systemctl is-enabled snap.certbot.renew.timer"
   check "apt certbot can't come back"   'Candidate: \(none\)' "apt-cache policy certbot | grep Candidate"
-  (( deep )) && check "renewal dry-run"  'all simulated renewals succeeded' "certbot renew --dry-run"
+  (( deep )) && check "renewal dry-run"  'all simulated renewals succeeded' "certbot renew --dry-run --no-random-sleep-on-renew"  # without it, non-interactive runs first sleep up to ~8 min (random) and hit the timeout
 fi
 
 if want nginx; then
@@ -56,9 +62,12 @@ fi
 
 if want containers; then
   s=$(silenced); s=${s:-^$}
-  check "no stopped containers (unsilenced)"   '^none$' "docker ps -a --filter status=exited --format '{{.Names}}' | grep -vxE '$s' | paste -sd' ' | grep . || echo none"
-  check "no unhealthy containers (unsilenced)" '^none$' "docker ps --filter health=unhealthy --format '{{.Names}}' | grep -vxE '$s' | paste -sd' ' | grep . || echo none"
-  check "no restart loops"                     '^none$' "docker ps -q | xargs docker inspect -f '{{.Name}} {{.RestartCount}}' | awk '\$2>5{print}' | paste -sd' ' | grep . || echo none"
+  # "none found" only means something if docker actually answered
+  check "docker answers (>= 20 running)"       '^ok [0-9]+$' "n=\$(docker ps -q | grep -cE '^[0-9a-f]{12}\$'); [ \$n -ge 20 ] && echo ok \$n || echo only \$n"
+  D="docker info --format '{{.ServerVersion}}' | grep -qE '^[0-9]' || { echo docker-not-answering; exit; };"
+  check "no stopped containers (unsilenced)"   '^none$' "$D docker ps -a --filter status=exited --format '{{.Names}}' | grep -vxE '$s' | paste -sd' ' | grep . || echo none"
+  check "no unhealthy containers (unsilenced)" '^none$' "$D docker ps --filter health=unhealthy --format '{{.Names}}' | grep -vxE '$s' | paste -sd' ' | grep . || echo none"
+  check "no restart loops"                     '^none$' "$D docker ps -q | xargs docker inspect -f '{{.Name}} {{.RestartCount}}' | awk 'NF!=2 || \$2!~/^[0-9]+\$/ {print \"bad:\" \$0; next} \$2>5{print}' | paste -sd' ' | grep . || echo none"
 fi
 
 if want gpu; then
@@ -79,7 +88,7 @@ fi
 
 if want photos; then
   check "Immich ping"            'pong' "curl -s --max-time 10 http://127.0.0.1:2283/api/server/ping"
-  check "photo copy OK, < 26 h"  'OK.*fresh' "l=/var/log/immich-photo-copy.log; tail -1 \$l; [ \$(( \$(date +%s) - \$(stat -c %Y \$l) )) -lt 93600 ] && echo fresh"
+  check "photo copy OK, < 26 h"  ' OK .*fresh' "l=/var/log/immich-photo-copy.log; tail -1 \$l; [ \$(( \$(date +%s) - \$(stat -c %Y \$l) )) -lt 93600 ] && echo fresh"
 fi
 
 if want backups; then
@@ -101,8 +110,8 @@ fi
 
 if want network; then
   check "Tailscale up"              '^100\.' "tailscale ip -4"
-  check "no VNC on all addresses"   '^none$' "ss -tlnH | awk '\$4 ~ /^(0\\.0\\.0\\.0|\\[::\\]|\\*):59[0-9][0-9]\$/' | grep . || echo none"
-  check "Samba has no guest access" '^none$' "testparm -s 2>/dev/null | grep -iE 'guest ok *= *yes|map to guest *= *bad' || echo none"
+  check "no VNC on all addresses"   '^none$' "ss -tlnH | grep -q ':22 ' || { echo ss-shows-no-sshd; exit; }; ss -tlnH | awk '\$4 ~ /^(0\\.0\\.0\\.0|\\[::\\]|\\*):59[0-9][0-9]\$/' | grep . || echo none"
+  check "Samba has no guest access" '^none$' "testparm -s 2>/dev/null | grep -q '^\[global\]' || { echo testparm-gave-nothing; exit; }; testparm -s 2>/dev/null | grep -iE 'guest ok *= *yes|map to guest *= *bad' || echo none"
 fi
 
 if want packages; then
@@ -111,4 +120,5 @@ if want packages; then
 fi
 
 echo
+(( ran )) || { echo "verify: no checks ran"; exit 2; }
 (( fails )) && { echo "verify: $fails FAIL"; exit 1; } || echo "verify: all PASS"

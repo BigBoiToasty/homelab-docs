@@ -375,6 +375,13 @@ def self_test():
 
 
 if __name__ == "__main__":
+    known = {"--plan", "--keep", "--self-test"}
+    args = sys.argv[1:]
+    if "--plan" in args and (args.index("--plan") + 1 >= len(args) or args[args.index("--plan") + 1].startswith("--")):
+        sys.exit("find-junk: --plan needs a file name")
+    unknown = [a for i, a in enumerate(args) if a not in known and not (i > 0 and args[i - 1] == "--plan")]
+    if unknown:
+        sys.exit(f"find-junk: unknown argument(s) {unknown}; usage: find-junk.py [--plan FILE] [--keep] [--self-test]")
     if "--self-test" in sys.argv:
         sys.exit(1 if self_test() else 0)
     if os.geteuid() != 0:

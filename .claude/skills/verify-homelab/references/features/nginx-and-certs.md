@@ -15,3 +15,7 @@
 - **A recreated `/etc/letsencrypt` is invisible to the container** (the bind mount still points at the deleted folder). Fix: `docker restart nginx-proxy`, after testing the config in a throwaway container.
 - **`nginx -s reload` with a broken config keeps the old config running** and only logs an error. Always `nginx -t` first.
 - `curl -k` proves nothing about the certificate. The script never uses `-k`.
+- **The renewal dry-run fails for reasons that aren't real problems** if you run it carelessly (2026-12-10, both proven from `/var/log/letsencrypt/letsencrypt.log`):
+  - Without a terminal, certbot first sleeps a **random 0–8 min**; a timeout kills it (SIGTERM in the log). The script passes `--no-random-sleep-on-renew`.
+  - Run it **back to back** and Let's Encrypt's checkers see cached challenge records from the previous run (`Incorrect TXT record`). Run it once, and wait a few minutes before repeating.
+  - When it fails, read the log **right away**; certbot overwrites it on the next run.
