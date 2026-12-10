@@ -40,7 +40,7 @@ The apps' settings from before the 2026-09-08 path change were copied back from 
 | kavita | Library Books (`/books`) |
 | lazylibrarian | Books and downloads folders; qBittorrent label `books` |
 
-**Logins are off** for trusted users on the tailnet (and the home LAN, which can reach the same ports): Sonarr/Radarr/Prowlarr use `AuthenticationMethod` External, Jellyfin's `root` has an empty password, qBittorrent skips its login for `100.64.0.0/10` (tailnet) and `172.16.0.0/12` (the other containers). Kavita can't turn its login off.
+**Logins are off** for trusted users on the tailnet (and the home LAN, which can reach the same ports): Sonarr/Radarr/Prowlarr use `AuthenticationMethod` External, Jellyfin's `root` has an empty password, qBittorrent always asks for its login (subnet bypass turned off 2026-12-09; Sonarr/Radarr already store its credentials). Kavita can't turn its login off.
 
 ## Backups
 
