@@ -124,6 +124,7 @@ certbot renew --dry-run              # proves renewal will work
 
 Written after a cleanup deleted the wildcard certificate (2026-12-03, [incident log](incident-log.md)).
 
+0. **Start with `scripts/find-junk.py --plan <file>`.** It skips everything in `/etc/homelab/protected-paths` and says how sure it is about the rest. → [scripts](../scripts/README.md#find-junkpy)
 1. **List first, delete later.** Write every candidate down with what it is, what deleting it removes, and how to undo it. The owner says yes per item, not to "the cleanup".
 2. **Search the docs for each item** (`grep -rni <name> ~/homelab-docs`). A "never" in the docs wins.
 3. **Leftover packages (`rc` in `dpkg -l`):** read `/var/lib/dpkg/info/<pkg>.postrm` before purging. Skip any whose purge deletes a folder something else still uses (certbot, docker, nvidia, zfs).

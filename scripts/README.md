@@ -6,6 +6,7 @@ Helper scripts for the homelab. Run them on VM 100 as root.
 |---|---|---|
 | [`audit-homelab.sh`](audit-homelab.sh) | Takes a full, redacted snapshot of the VM as Markdown, used to keep these docs accurate | No, read-only |
 | [`leak-check.sh`](leak-check.sh) | Git hooks that block commits containing secrets or personal data | No, it only refuses commits |
+| [`find-junk.py`](find-junk.py) | Finds leftovers (backup copies, caches, unused folders, images, packages) and rates how sure it is each is junk | No. It only reports; `--plan` writes the commands commented out for you to review |
 | [`add-site.sh`](add-site.sh) | Adds a new `https://<name>.example.com` site to the `nginx-proxy` container using the wildcard certificate | Yes: writes one nginx config file and reloads nginx (rolls back if the config is invalid) |
 
 Related (installed on the VM, not in this repo): `/usr/local/bin/app-db-dumps.sh` makes the nightly database dumps ([maintenance runbook](../runbooks/maintenance.md#nightly-app-database-dumps)). `/usr/local/bin/vnc-tailscale.sh` starts/stops the VNC desktop bound to the Tailscale IP ([maintenance runbook](../runbooks/maintenance.md#vnc-desktop-tailscale-only)); `/usr/local/bin/tailscale-watchdog.sh` restarts Tailscale if it hangs (cron, every 5 min).
@@ -67,3 +68,20 @@ bash add-site.sh <name> <host-port> [--max-body 100M] [--domain example.com] [--
 ```
 
 It checks the name is free and the port is actually listening, writes `~/docker/reverse-proxy/conf.d/<name>.conf`, validates it with `nginx -t` (deleting it again if invalid), and reloads nginx. It does **not** create the DNS record; the step-by-step guide is in the [maintenance runbook](../runbooks/maintenance.md#add-a-new-website-tailnet-only).
+
+## `find-junk.py`
+
+Run before any cleanup: `sudo python3 scripts/find-junk.py --plan /tmp/junk-plan.sh` (`--keep` also lists what it kept and why; `--self-test` checks its rules).
+
+| Tier | Meaning | What to do |
+|---|---|---|
+| SAFE | Rebuildable: caches, dangling images, old snap revisions | Fine to clear |
+| LIKELY | A backup copy older than 30 days whose original still exists, referenced nowhere; kernels older than the newest two | Glance at it, then clear |
+| CHECK | Looks unused, but the script can't know what it is | Owner decides, item by item |
+| DANGER | Removing it the obvious way breaks something (e.g. a package purge that deletes live folders) | Don't |
+| KEEP | Protected, mounted into a container, or named by compose, systemd, cron, a script or these docs | Leave it |
+
+**Protected list:** `/etc/homelab/protected-paths` on the VM (path, label, why). It stays off GitHub because it names real paths. Labels: DATA (irreplaceable), SECRET (keys, tokens, vault), CONFIG (live service config), CACHE (safe to clear). Anything on it, or under it, is never offered for deletion. Add new things the day you create them. Without the file, the script refuses to run.
+
+The script never deletes anything. The plan file has every command commented out; uncomment only what the owner approved.
+
