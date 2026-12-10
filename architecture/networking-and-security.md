@@ -32,13 +32,13 @@ flowchart LR
 
 | vhost file (`~/docker/reverse-proxy/conf.d/`) | Server name | TLS | Upstream | Answers |
 |---|---|---|---|---|
-| `books.conf` | `books.example.com` | 443, 80→301 | `host.docker.internal:5000` (Kavita) | 200 (DNS record to add) |
+| `books.conf` | `books.example.com` | 443, 80→301 | `host.docker.internal:5000` (Kavita) | 200 |
 | `immich.conf` | `immich.example.com` | 443, 80→301 | `host.docker.internal:2283` | 200 |
 | `mush.conf` | `mush.example.com` | 443, 80→301 | `host.docker.internal:8085` | unused: Mush's DNS points at the tunnel; safe to delete |
 | `n8n.conf` | `n8n.example.com` | 443, 80→301 | `172.17.0.1:5678` | 200 |
 | `pdf.conf` | `pdf.example.com` | 443, 80→301 | `host.docker.internal:8081` | 200 |
 | (private app) | private | 443, 80→301 | `172.17.0.1:8790` (30 MB uploads, 300 s timeout) | 200 |
-| `media.conf` | `media.example.com` | 443, 80→301 | `host.docker.internal:8096` (Jellyfin) | 302 to its web app (DNS record to add) |
+| `media.conf` | `media.example.com` | 443, 80→301 | `host.docker.internal:8096` (Jellyfin) | 302 to its web app |
 | `monitor.conf` | `monitor.example.com` (DNS A record to the VM's tailnet IP) | 443, 80→301 | `/` static page from `www/monitor` (nginx-proxy mounts `./www` read-only); `/grafana/` → `172.17.0.1:3005` with websocket upgrade | 200 |
 | `vaultwarden.conf` | `vaultwarden.example.com` | 443, 80→301 | `host.docker.internal:8222` | 200 (DNS record still to add) |
 | `supabase.conf` | `studio.example.com` | 443, 80→301 | `host.docker.internal:8000` (Kong; `/` is Studio) | 401 (Studio login prompt; expected) |
