@@ -1,7 +1,7 @@
 # Media & books stack (`media`)
 
 > Compose project `~/docker/media` · network `server-net`.
-> **In one line:** Jellyfin for watching, Sonarr/Radarr/Prowlarr for finding, qBittorrent (forced through a VPN) for downloading, Kavita and LazyLibrarian for books. The library is currently empty.
+> **In one line:** Jellyfin for watching, Sonarr/Radarr/Prowlarr for finding, qBittorrent (forced through a VPN) for downloading, Kavita and LazyLibrarian for books. The library is currently empty. Jellyfin is at `https://media.example.com` and Kavita at `https://books.example.com` (tailnet-only, since 2026-12-10).
 
 ## Containers
 

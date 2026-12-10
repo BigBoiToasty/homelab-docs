@@ -38,7 +38,7 @@ Wolf streams Steam games from the RTX to the Retroid Pocket Flip 2 (Moonlight). 
 Family use a few apps from one simple page, over Tailscale, and can't reach anything else. `monitor.<domain>` stays the admin dashboard.
 
 1. [ ] **Passwords first:** set Jellyfin's admin password; turn on Forms login (always required) in Sonarr, Radarr and Prowlarr. Anything on the LAN must ask for a password, because visitors use the main Wi-Fi. → [services/media.md](../services/media.md)
-2. [ ] **HTTPS names** for Jellyfin and Kavita (later Jellyseerr and the family page), so everything family uses goes through nginx on 443.
+2. [ ] **HTTPS names** for Jellyfin and Kavita (later Jellyseerr and the family page), so everything family uses goes through nginx on 443. `media.` and `books.` are set up in nginx (2026-12-10); their DNS records are still to add.
 3. [ ] **Family page:** the dock design, responsive (phone = tile grid; TVs use the Jellyfin app). Main apps big at the top, the rest under "More". Live numbers come from a cron script that writes `status.json`, so no API keys reach the browser. Then remove the unused Homepage container.
 4. [ ] **Accounts:** one non-admin account per person in Jellyfin, Immich and Kavita.
 5. [ ] **Tailscale access rule:** `group:family` reaches only the VM on port 443; test with one person, then invite the rest.
