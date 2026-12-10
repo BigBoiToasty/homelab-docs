@@ -128,6 +128,7 @@ Written after a cleanup deleted the wildcard certificate (2026-12-03, [incident 
 1. **List first, delete later.** Write every candidate down with what it is, what deleting it removes, and how to undo it. The owner says yes per item, not to "the cleanup".
 2. **Search the docs for each item** (`grep -rni <name> ~/homelab-docs`). A "never" in the docs wins.
 3. **Leftover packages (`rc` in `dpkg -l`):** read `/var/lib/dpkg/info/<pkg>.postrm` before purging. Skip any whose purge deletes a folder something else still uses (certbot, docker, nvidia, zfs).
+3a. **Never `DEBIAN_FRONTEND=noninteractive` (or `-y` without reading) on a remove or purge.** Package scripts ask before deleting live data (certbot asks about live certificates); noninteractive mode answers those questions with the default without showing them. That is exactly how `/etc/letsencrypt` went on 2026-12-03.
 4. **Never in a cleanup:** `/etc/letsencrypt`, `/root/.secrets`, `*/secrets/`, `.env` files, container config folders, anything under `/mnt/tank/backups`.
 5. **Afterwards:** `homelab-alerts.py --dry-run` shows nothing new, and the sites still answer.
 
