@@ -1,6 +1,6 @@
 # Roadmap
 
-> Planned work, tech debt and wishlist for the homelab. Last updated 2026-11-23.
+> Planned work, tech debt and wishlist for the homelab. Last updated 2026-12-09.
 > Each task says **why** it matters and links to where the details live. Tick the box when done and move the line to [Done](#-done). Problems and their fixes are in the [incident log](../runbooks/incident-log.md).
 
 **Legend:** 🟠 urgent (risk of losing data) · 🟡 soon · ⚪ someday · ✅ done
@@ -32,6 +32,18 @@ Wolf streams Steam games from the RTX to the Retroid Pocket Flip 2 (Moonlight). 
 - [ ] Retest the Shadow of the Colossus PS4 port when a faster release comes out (v0.76.2: 16–26 FPS, CPU-bound).
 - [ ] Optional: FileBrowser for browser uploads, if Samba isn't enough.
 - [ ] **Ghost of Tsushima: black screen on the stream** (shelved 2026-12-02). The game renders (~28 fps in its log) but its frames never reach Wolf's compositor; the 610 driver didn't fix it. Retry after a Wolf, GE-Proton or vkd3d-proton update. Untried: `gamescope -f -- %command%` as launch options, a monitor on the 2060 outside Wolf, Sunshine for this one game.
+
+## 👪 Family access (started 2026-12-09)
+
+Family use a few apps from one simple page, over Tailscale, and can't reach anything else. `monitor.<domain>` stays the admin dashboard.
+
+1. [ ] **Passwords first:** set Jellyfin's admin password; turn on Forms login (always required) in Sonarr, Radarr and Prowlarr. Anything on the LAN must ask for a password, because visitors use the main Wi-Fi. → [services/media.md](../services/media.md)
+2. [ ] **HTTPS names** for Jellyfin and Kavita (later Jellyseerr and the family page), so everything family uses goes through nginx on 443.
+3. [ ] **Family page:** the dock design, responsive (phone = tile grid; TVs use the Jellyfin app). Main apps big at the top, the rest under "More". Live numbers come from a cron script that writes `status.json`, so no API keys reach the browser. Then remove the unused Homepage container.
+4. [ ] **Accounts:** one non-admin account per person in Jellyfin, Immich and Kavita.
+5. [ ] **Tailscale access rule:** `group:family` reaches only the VM on port 443; test with one person, then invite the rest.
+6. [ ] **Jellyseerr** for requests (after Mullvad is renewed, below), signing in with Jellyfin accounts.
+7. [ ] **Getting-started note** for family: install Tailscale, sign in, bookmark the page.
 
 ## 🟡 Mid-term infrastructure upgrades
 
