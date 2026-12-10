@@ -15,12 +15,13 @@ Tiers:
 
 Usage: find-junk.py [--plan FILE] [--keep] [--self-test]
 """
-import glob, json, os, re, subprocess, sys, tempfile, time
+import glob, json, os, re, shlex, subprocess, sys, tempfile, time
 
 PROTECTED_FILE = os.environ.get("HOMELAB_PROTECTED", "/etc/homelab/protected-paths")
 DOCS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = time.time()
 DAY = 86400
+CTRL = re.compile(r"[\x00-\x1f\x7f]")
 BACKUP_RE = re.compile(r"(\.(bak|old|orig|save|backup)([-._].*)?$|\.before[-.].*$|~$|\.tmp\.[\w.]+$)")
 APP_PARENTS = ["/root", "/home/*", "/docker", "/docker/*", "/root/docker", "/root/docker/*", "/opt", "/srv"]
 WALK_ROOTS = ["/root", "/home", "/docker", "/srv", "/opt", "/etc", "/usr/local", "/var/tmp", "/tmp"]
@@ -160,12 +161,15 @@ def scan(protected, corpus, mounts):
                 if not BACKUP_RE.search(name) or name == "LOG.old":  # LOG.old: LevelDB (Chrome) rotates it itself
                     continue
                 path = os.path.join(d, name)
+                if CTRL.search(path):  # a newline in a name could break out of the plan's comment lines
+                    add("DANGER", path.encode("unicode_escape").decode(), 0, "name contains control characters: look at it by hand", "")
+                    continue
                 try:
                     age = (NOW - os.lstat(path).st_mtime) / DAY
                 except OSError:
                     continue
                 tier, reason = classify_backup(path, protected, corpus, mounts, age)
-                add(tier, path, size(path), reason, f"rm -rf {path!r}")
+                add(tier, path, size(path), reason, f"rm -rf -- {shlex.quote(path)}")
 
     # 3. app and home folders nothing uses
     for pat in APP_PARENTS:
@@ -194,7 +198,7 @@ def scan(protected, corpus, mounts):
                 n = size(path)
                 if name.startswith(".") and n < 50 * 2**20:
                     continue
-                add("CHECK", path, n, f"not mounted or referenced anywhere, untouched {age:.0f} days", f"rm -rf {path!r}")
+                add("CHECK", path, n, f"not mounted or referenced anywhere, untouched {age:.0f} days", f"rm -rf -- {shlex.quote(path)}")
 
     # 4. docker
     used = set()
@@ -211,16 +215,16 @@ def scan(protected, corpus, mounts):
             if repo.split("/")[-1] in allref:
                 add("KEEP", f"image {name}", 0, f"not running, but named in compose/scripts/docs/Wolf (started on demand or a build base), {sz}", "")
             else:
-                add("CHECK", f"image {name}", 0, f"no container uses it and nothing references it, {sz}", f"docker rmi {name}")
+                add("CHECK", f"image {name}", 0, f"no container uses it and nothing references it, {sz}", f"docker rmi {shlex.quote(name)}")
     for line in sh("docker", "ps", "-a", "--filter", "status=exited", "--format",
                    '{{.Names}}\t{{.Label "com.docker.compose.project"}}\t{{.Status}}').splitlines():
         name, project, status = line.split("\t")
         if project:
             add("KEEP", f"container {name}", 0, f"stopped, but part of compose stack {project} ({status})", "")
         else:
-            add("CHECK", f"container {name}", 0, f"stopped, not in any compose stack ({status})", f"docker rm {name}")
+            add("CHECK", f"container {name}", 0, f"stopped, not in any compose stack ({status})", f"docker rm {shlex.quote(name)}")
     for vol in sh("docker", "volume", "ls", "-q", "--filter", "dangling=true").split():
-        add("CHECK", f"volume {vol}", 0, "no container uses it (could still hold data)", f"docker volume rm {vol}")
+        add("CHECK", f"volume {vol}", 0, "no container uses it (could still hold data)", f"docker volume rm {shlex.quote(vol)}")
 
     # 5. packages
     for line in sh("dpkg-query", "-W", "-f", "${db:Status-Abbrev} ${Package}\n").splitlines():
@@ -266,7 +270,7 @@ def report(items, show_keep, plan):
                     "# Read each item, check it against the report, then uncomment only the ones you approve.\n")
             for tier in ("SAFE", "LIKELY"):
                 for _, what, n, reason, cmd in items:
-                    if _ == tier and cmd:
+                    if _ == tier and cmd and not CTRL.search(what + reason + cmd):
                         f.write(f"\n# [{tier}] {what} ({human(n) if n else '-'}): {reason}\n# {cmd}\n")
         print(f"plan written to {plan} (nothing deleted)")
 
@@ -297,6 +301,8 @@ def self_test():
         os.makedirs(f"{t}/etc", exist_ok=True)
         got, _ = classify_backup("/etc/fstab.bak-x", protected, corpus, [], old)
         bad += got != "CHECK"; print(f"{'ok ' if got == 'CHECK' else 'BAD'} /etc backup    {got:6} (want CHECK)")
+        bad += shlex.split(f"rm -rf -- {shlex.quote(t + '/a $(x) b')}")[-1] != t + "/a $(x) b"
+        print("ok  plan commands are shell-quoted")
         print("self-test:", "PASS" if not bad else f"FAIL ({bad})")
         return bad
 
