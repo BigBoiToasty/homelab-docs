@@ -81,7 +81,7 @@ Run before any cleanup: `sudo python3 scripts/find-junk.py --plan /tmp/junk-plan
 | DANGER | Removing it the obvious way breaks something: a package purge that deletes live folders, asks questions first (certbot), or deletes paths held in variables | Don't; read the script |
 | KEEP | Protected, mounted into a container, or named by compose, systemd, cron, a script or these docs | Leave it |
 
-**Protected list:** `/etc/homelab/protected-paths` on the VM (path, label, why). It stays off GitHub because it names real paths. Labels: DATA (irreplaceable), SECRET (keys, tokens, vault), CONFIG (live service config), CACHE (safe to clear). Anything on it, or under it, is never offered for deletion. Add new things the day you create them. Without the file, the script refuses to run.
+**Protected list:** `/etc/homelab/protected-paths` on the VM (path, label, why; quote paths with spaces). If any line has an unknown label or names a path that no longer exists, the script refuses to run. It stays off GitHub because it names real paths. Labels: DATA (irreplaceable), SECRET (keys, tokens, vault), CONFIG (live service config), CACHE (safe to clear). Anything on it, or under it, is never offered for deletion. Add new things the day you create them. Without the file, the script refuses to run.
 
 The script never deletes anything. The plan file has every command commented out; uncomment only what the owner approved.
 

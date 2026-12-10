@@ -25,6 +25,7 @@ CTRL = re.compile(r"[\x00-\x1f\x7f]")
 BACKUP_RE = re.compile(r"(\.(bak|old|orig|save|backup)([-._].*)?$|\.before[-.].*$|~$|\.tmp\.[\w.]+$)")
 APP_PARENTS = ["/root", "/home/*", "/docker", "/docker/*", "/root/docker", "/root/docker/*", "/opt", "/srv"]
 WALK_ROOTS = ["/root", "/home", "/docker", "/srv", "/opt", "/etc", "/usr/local", "/var/tmp", "/tmp"]
+CODE_EXT = (".sh", ".py", ".mjs", ".js", ".ts", ".json", ".yml", ".yaml", ".toml", ".conf", ".env", ".ini", ".service", ".timer", ".ps1")
 PRUNE = {".git", "node_modules", "__pycache__", "proc", "sys"}
 CACHE_CLEAN = {  # how to clear each CACHE path properly; default is deleting its contents
     "/var/cache/apt/archives": "apt-get clean", "/root/.npm/_cacache": "npm cache clean --force",
@@ -38,14 +39,31 @@ def sh(*cmd):
         return ""
 
 
+LABELS = ("DATA", "SECRET", "CONFIG", "CACHE")
+ENTRY_RE = re.compile(r'^\s*(?:"([^"]+)"|(\S+))\s+(\S+)\s*(.*)$')
+
+
+def parse_protected(lines):
+    """[(path, label, why)] plus a list of problems. Any problem means the list can't be trusted."""
+    out, problems = [], []
+    for n, line in enumerate(lines, 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = ENTRY_RE.match(line)
+        if not m or m.group(3) not in LABELS:
+            problems.append(f"line {n}: expected <path> <{'|'.join(LABELS)}> <why>, got: {line.strip()[:80]}")
+            continue
+        out.append(((m.group(1) or m.group(2)).rstrip("/"), m.group(3), m.group(4).strip()))
+    return out, problems
+
+
 def load_protected(path=PROTECTED_FILE):
     if not os.path.exists(path):
         sys.exit(f"find-junk: {path} missing; without it nothing can be called safe. Refusing to run.")
-    out = []
-    for line in open(path):
-        if line.strip() and not line.lstrip().startswith("#"):
-            p, label, *why = line.split(None, 2)
-            out.append((p.rstrip("/"), label, why[0].strip() if why else ""))
+    out, problems = parse_protected(open(path).readlines())
+    problems += [f"{p} ({label}) does not exist: typo, or was it moved?" for p, label, _ in out if not os.path.exists(p)]
+    if problems:
+        sys.exit("find-junk: the protected list has problems, refusing to run:\n  " + "\n  ".join(problems))
     return out
 
 
@@ -67,11 +85,20 @@ def evidence_corpus(docs=DOCS):
                 "/var/spool/cron/crontabs/*", "/etc/cron.d/*", "/usr/local/bin/*", "/etc/fstab", "/etc/samba/smb.conf",
                 "/etc/wolf/**/*.toml", f"{docs}/**/*.md", f"{docs}/scripts/*"]:
         files += glob.glob(pat, recursive=True)
+    # code of the projects on this box: a folder only a script names is still in use
+    for root in ["/root/CSStuff", "/root/Mush", "/root/docker", "/root/.local/bin", "/home"]:
+        for d, dirs, names in os.walk(root):
+            dirs[:] = [x for x in dirs if x not in PRUNE and x not in ("dist", "build", ".cache", ".agent-chrome")]
+            files += [os.path.join(d, x) for x in names if x.endswith(CODE_EXT) or "." not in x]
+    files += ["/root/.bashrc", "/root/.profile"]
     text = {}
     for f in files:
         try:
             if os.path.isfile(f) and os.path.getsize(f) < 2_000_000:
-                text[f] = open(f, errors="ignore").read()
+                t = open(f, errors="ignore").read()
+                if re.search(r"compose[^/]*\.ya?ml$", f):  # ./data in a compose file means <its folder>/data
+                    t += "\n" + re.sub(r"(?<![\w.])\./", os.path.dirname(f) + "/", t)
+                text[f] = t
         except OSError:
             pass
     return text
@@ -124,10 +151,15 @@ def human(n):
     return f"{n:.0f}P"
 
 
-def purge_risk(postrm):
-    """(tier, reason) for purging a removed package, from its postrm script text."""
-    paths = sorted(set(re.findall(r"rm\s+-[a-zA-Z]*\s+[\"']?(/[\w./-]+)", postrm)))
-    live = [p for p in paths if os.path.exists(p)]
+def purge_risk(postrm, conffiles=(), protected=()):
+    """(tier, reason) for purging a removed package, from its postrm script text and its leftover config files."""
+    paths = sorted(set(re.findall(r"\brm(?:\s+-[-\w]*)*\s+[\"']?(/[\w./*-]+)", postrm)))
+    live = [p for p in paths if glob.glob(p)]
+    shared = [c for c in conffiles if os.path.exists(c) and protection(c, protected)]
+    if shared:
+        return "DANGER", f"purging deletes its config files {', '.join(shared)}, which sit in protected paths"
+    if re.search(r"\b(deluser|userdel)\b", postrm):
+        return "DANGER", "its purge script deletes a system user (maybe with its home folder); read it first"
     if live:
         return "DANGER", f"purging it deletes {', '.join(live)}, which exist now. Do NOT purge"
     if re.search(r"\bdb_(input|get)\b", postrm):
@@ -162,7 +194,7 @@ def scan(protected, corpus, mounts):
     # 1. caches the protected list marks as rebuildable
     for p, label, why in protected:
         if label == "CACHE" and os.path.exists(p):
-            add("SAFE", p, size(p), f"cache: {why}", CACHE_CLEAN.get(p, f"rm -rf {p}/*"))
+            add("SAFE", p, size(p), f"cache: {why}", CACHE_CLEAN.get(p, f"rm -rf -- {shlex.quote(p)}/*"))
 
     # 2. backup-looking files
     skip = {p for p, label, _ in protected if label in ("DATA", "SECRET", "CACHE")}
@@ -237,7 +269,10 @@ def scan(protected, corpus, mounts):
         else:
             add("CHECK", f"container {name}", 0, f"stopped, not in any compose stack ({status})", f"docker rm {shlex.quote(name)}")
     for vol in sh("docker", "volume", "ls", "-q", "--filter", "dangling=true").split():
-        add("CHECK", f"volume {vol}", 0, "no container uses it (could still hold data)", f"docker volume rm {shlex.quote(vol)}")
+        named = not re.fullmatch(r"[0-9a-f]{64}", vol)
+        add("DANGER" if named else "CHECK", f"volume {vol}", 0,
+            "named volume with no container: probably an app's data while its stack is down. Never remove without the owner"
+            if named else "anonymous volume no container uses (could still hold data)", "" if named else f"docker volume rm {shlex.quote(vol)}")
 
     # 5. packages
     for line in sh("dpkg-query", "-W", "-f", "${db:Status-Abbrev} ${Package}\n").splitlines():
@@ -245,7 +280,8 @@ def scan(protected, corpus, mounts):
         if status != "rc":
             continue
         postrm = f"/var/lib/dpkg/info/{pkg}.postrm"
-        tier, reason = purge_risk(open(postrm, errors="ignore").read() if os.path.exists(postrm) else "")
+        conffiles = [l.split()[0] for l in sh("dpkg-query", "-W", "-f", "${Conffiles}\n", pkg).splitlines() if l.strip()]
+        tier, reason = purge_risk(open(postrm, errors="ignore").read() if os.path.exists(postrm) else "", conffiles, protected)
         add(tier, f"package {pkg} (removed, config left)", 0, reason,
             f"dpkg --purge {pkg}   # interactive; never DEBIAN_FRONTEND=noninteractive" if tier == "CHECK" else "")
     running = os.uname().release
@@ -325,6 +361,15 @@ def self_test():
         bad += got != "CHECK"; print(f"{'ok ' if got == 'CHECK' else 'BAD'} harmless postrm             {got} (want CHECK)")
         ks = sorted(["6.1.0-57-amd64", "6.1.0-100-amd64", "6.1.0-9-amd64"], key=lambda k: [int(x) for x in re.findall(r"\d+", k)])
         bad += ks[-1] != "6.1.0-100-amd64"; print(f"{'ok ' if ks[-1] == '6.1.0-100-amd64' else 'BAD'} kernel sort: newest is {ks[-1]}")
+        for txt, want in [("rm -rf -- /etc/letsencrypt.gone/*", "CHECK"), (f"rm -r -f -- {t}/data", "DANGER"), (f"rm {t}/conf/app.conf", "DANGER"),
+                          ("deluser --remove-home foo", "DANGER")]:
+            got, _ = purge_risk(txt)
+            bad += got != want; print(f"{'ok ' if got == want else 'BAD'} postrm {txt[:34]:34} {got} (want {want})")
+        got, _ = purge_risk("", [f"{t}/data/world.bak"], protected)
+        bad += got != "DANGER"; print(f"{'ok ' if got == 'DANGER' else 'BAD'} conffile in protected path   {got} (want DANGER)")
+        ent, probs = parse_protected(['"/a b/c"  SECRET  spaced', "/x  CONFG  typo", "/y DATA", "# c"])
+        ok = ent == [("/a b/c", "SECRET", "spaced"), ("/y", "DATA", "")] and len(probs) == 1
+        bad += not ok; print(f"{'ok ' if ok else 'BAD'} protected list: quoted path parsed, typo label rejected")
         print("self-test:", "PASS" if not bad else f"FAIL ({bad})")
         return bad
 
