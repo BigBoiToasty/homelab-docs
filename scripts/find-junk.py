@@ -13,7 +13,8 @@ Tiers:
   KEEP    protected (/etc/homelab/protected-paths), mounted into a container, or referenced
           by compose, systemd, cron, scripts or the docs
 
-Usage: find-junk.py [--plan FILE] [--keep] [--self-test]
+Usage: find-junk.py [--plan FILE] [--keep] [--self-test] [--coverage]
+  --coverage: say whether new containers/compose stacks are covered by the lists (used by verify-homelab)
 """
 import glob, json, os, re, shlex, subprocess, sys, tempfile, time
 
@@ -111,6 +112,26 @@ def container_mounts():
     out = sh("docker", "inspect", *ids, "--format", "{{range .Mounts}}{{.Source}}\n{{end}}")
     # a mount of the whole host (/, e.g. node-exporter) says nothing about any one folder
     return sorted({m.rstrip("/") for m in out.splitlines() if m.startswith("/") and m.rstrip("/")})
+
+
+DATA_ROOTS = ("/root/", "/home/", "/mnt/", "/srv/", "/opt/", "/docker")
+
+
+def coverage(protected, corpus, mounts, compose_files):
+    """Problems that mean something added since the lists were written isn't covered yet."""
+    probs = [f"container folder {m} is not in the protected list" for m in mounts
+             if m.startswith(DATA_ROOTS) and not protection(m, protected)]
+    probs += [f"compose file {f} is not read as evidence (add its folder to evidence_corpus)"
+              for f in compose_files if f not in corpus]
+    return probs
+
+
+def compose_files():
+    try:
+        return [f for p in json.loads(sh("docker", "compose", "ls", "--all", "--format", "json") or "null")
+                for f in p["ConfigFiles"].split(",")]
+    except (ValueError, TypeError, KeyError):
+        return None
 
 
 def reference(path, corpus, mounts):
@@ -370,22 +391,34 @@ def self_test():
         ent, probs = parse_protected(['"/a b/c"  SECRET  spaced', "/x  CONFG  typo", "/y DATA", "# c"])
         ok = ent == [("/a b/c", "SECRET", "spaced"), ("/y", "DATA", "")] and len(probs) == 1
         bad += not ok; print(f"{'ok ' if ok else 'BAD'} protected list: quoted path parsed, typo label rejected")
+        cov = coverage([("/root/docker", "DATA", "")], {"/root/docker/a/compose.yml": ""},
+                       ["/root/docker/a/data", "/srv/new", "/var/run/docker.sock"],
+                       ["/root/docker/a/compose.yml", "/opt/new/compose.yml"])
+        ok = len(cov) == 2 and "/srv/new" in cov[0] and "/opt/new/compose.yml" in cov[1]
+        bad += not ok; print(f"{'ok ' if ok else 'BAD'} coverage: new unprotected folder and unread compose file reported")
         print("self-test:", "PASS" if not bad else f"FAIL ({bad})")
         return bad
 
 
 if __name__ == "__main__":
-    known = {"--plan", "--keep", "--self-test"}
+    known = {"--plan", "--keep", "--self-test", "--coverage"}
     args = sys.argv[1:]
     if "--plan" in args and (args.index("--plan") + 1 >= len(args) or args[args.index("--plan") + 1].startswith("--")):
         sys.exit("find-junk: --plan needs a file name")
     unknown = [a for i, a in enumerate(args) if a not in known and not (i > 0 and args[i - 1] == "--plan")]
     if unknown:
-        sys.exit(f"find-junk: unknown argument(s) {unknown}; usage: find-junk.py [--plan FILE] [--keep] [--self-test]")
+        sys.exit(f"find-junk: unknown argument(s) {unknown}; usage: find-junk.py [--plan FILE] [--keep] [--self-test] [--coverage]")
     if "--self-test" in sys.argv:
         sys.exit(1 if self_test() else 0)
     if os.geteuid() != 0:
         sys.exit("find-junk: run as root (it reads docker, dpkg and every home folder)")
     plan = sys.argv[sys.argv.index("--plan") + 1] if "--plan" in sys.argv else None
     protected = load_protected()
+    if "--coverage" in sys.argv:
+        mounts, cf = container_mounts(), compose_files()
+        if not mounts or not cf:  # docker gave nothing: can't claim coverage
+            sys.exit("find-junk: docker returned no mounts or compose projects; coverage unknown")
+        probs = coverage(protected, evidence_corpus(), mounts, cf)
+        print("\n".join(probs) if probs else f"covered ({len(mounts)} mounts, {len(cf)} compose files)")
+        sys.exit(1 if probs else 0)
     report(scan(protected, evidence_corpus(), container_mounts()), "--keep" in sys.argv, plan)

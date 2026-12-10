@@ -72,7 +72,7 @@ It checks the name is free and the port is actually listening, writes `~/docker/
 
 ## `find-junk.py`
 
-Run before any cleanup: `sudo python3 scripts/find-junk.py --plan /tmp/junk-plan.sh` (`--keep` also lists what it kept and why; `--self-test` checks its rules).
+Run before any cleanup: `sudo python3 scripts/find-junk.py --plan /tmp/junk-plan.sh` (`--keep` also lists what it kept and why; `--self-test` checks its rules; `--coverage` reports any container folder missing from the protected list or compose file it doesn't read, and `verify-homelab.sh packages` fails on either).
 
 | Tier | Meaning | What to do |
 |---|---|---|
@@ -83,6 +83,11 @@ Run before any cleanup: `sudo python3 scripts/find-junk.py --plan /tmp/junk-plan
 | KEEP | Protected, mounted into a container, or named by compose, systemd, cron, a script or these docs | Leave it |
 
 **Protected list:** `/etc/homelab/protected-paths` on the VM (path, label, why; quote paths with spaces). If any line has an unknown label or names a path that no longer exists, the script refuses to run. It stays off GitHub because it names real paths. Labels: DATA (irreplaceable), SECRET (keys, tokens, vault), CONFIG (live service config), CACHE (safe to clear). Anything on it, or under it, is never offered for deletion. Add new things the day you create them. Without the file, the script refuses to run.
+
+**When you add something new:** most of it is picked up on its own (new containers, nginx sites, failed services or timers). Two things aren't:
+
+- a new data folder that isn't mounted into a container (a cron job's output, a game save): add it to the protected list yourself;
+- anything verify-homelab doesn't know about yet (a new tunnel hostname, a backup, a game server): add a `check` line to its area in `verify-homelab.sh`, then break it once to see it FAIL.
 
 The script never deletes anything. The plan file has every command commented out; uncomment only what the owner approved.
 

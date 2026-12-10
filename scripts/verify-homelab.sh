@@ -68,6 +68,8 @@ if want containers; then
   check "no stopped containers (unsilenced)"   '^none$' "$D docker ps -a --filter status=exited --format '{{.Names}}' | grep -vxE '$s' | paste -sd' ' | grep . || echo none"
   check "no unhealthy containers (unsilenced)" '^none$' "$D docker ps --filter health=unhealthy --format '{{.Names}}' | grep -vxE '$s' | paste -sd' ' | grep . || echo none"
   check "no restart loops"                     '^none$' "$D docker ps -q | xargs docker inspect -f '{{.Name}} {{.RestartCount}}' | awk 'NF!=2 || \$2!~/^[0-9]+\$/ {print \"bad:\" \$0; next} \$2>5{print}' | paste -sd' ' | grep . || echo none"
+  # catches any service or timer added later, not just the ones named here
+  check "no failed systemd units"              '^none$' "systemctl --version | grep -q '^systemd [0-9]' || { echo systemctl-not-answering; exit; }; systemctl list-units --failed --no-legend --plain | awk '{print \$1}' | paste -sd' ' | grep . || echo none"
 fi
 
 if want gpu; then
@@ -117,6 +119,7 @@ fi
 if want packages; then
   check "auto-updates skip kernel + NVIDIA" 'linux-image.*nvidia|nvidia.*linux-image' "grep -h 'Package-Blacklist' /etc/apt/apt.conf.d/52homelab-unattended"
   check "protected list valid"      '== |hidden'  "python3 $(dirname "$(readlink -f "$0")")/find-junk.py 2>&1 | head -3"
+  check "new containers/stacks covered" '^covered' "python3 $(dirname "$(readlink -f "$0")")/find-junk.py --coverage 2>&1"
 fi
 
 echo

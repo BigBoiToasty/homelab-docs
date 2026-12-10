@@ -6,6 +6,7 @@
 
 **Prove it works:**
 - Before deleting anything: `find-junk.py --plan <file>`; only SAFE/LIKELY lines the owner approved get uncommented.
+- After adding a container or stack: `verify-homelab.sh packages` fails until its folders are on the protected list and its compose file is read as evidence.
 - After: `verify-homelab.sh packages` **plus every area the deleted things belonged to**, and `--deep` if anything near certificates was touched.
 
 **What usually lies:**
