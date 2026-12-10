@@ -84,6 +84,8 @@ Run before any cleanup: `sudo python3 scripts/find-junk.py --plan /tmp/junk-plan
 
 **Protected list:** `/etc/homelab/protected-paths` on the VM (path, label, why; quote paths with spaces). If any line has an unknown label or names a path that no longer exists, the script refuses to run. It stays off GitHub because it names real paths. Labels: DATA (irreplaceable), SECRET (keys, tokens, vault), CONFIG (live service config), CACHE (safe to clear). Anything on it, or under it, is never offered for deletion. Add new things the day you create them. Without the file, the script refuses to run.
 
+**Automatic check:** `.claude/hooks/verify-stop.sh` (a Stop hook in `.claude/settings.json`) runs the containers, network and coverage checks after every Claude reply in this repo, in about 1 second. It says nothing when they pass. A new failure makes Claude fix or report it; a failure already reported is shown once per reply and never loops.
+
 **When you add something new:** most of it is picked up on its own (new containers, nginx sites, failed services or timers). Two things aren't:
 
 - a new data folder that isn't mounted into a container (a cron job's output, a game save): add it to the protected list yourself;
