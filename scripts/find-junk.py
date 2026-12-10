@@ -124,6 +124,19 @@ def human(n):
     return f"{n:.0f}P"
 
 
+def purge_risk(postrm):
+    """(tier, reason) for purging a removed package, from its postrm script text."""
+    paths = sorted(set(re.findall(r"rm\s+-[a-zA-Z]*\s+[\"']?(/[\w./-]+)", postrm)))
+    live = [p for p in paths if os.path.exists(p)]
+    if live:
+        return "DANGER", f"purging it deletes {', '.join(live)}, which exist now. Do NOT purge"
+    if re.search(r"\bdb_(input|get)\b", postrm):
+        return "DANGER", "its purge script asks questions (debconf), e.g. before deleting live data; read it first, never purge noninteractively"
+    if re.search(r"rm\s+-[a-zA-Z]*\s+[\"']?\$", postrm):
+        return "DANGER", "its purge script deletes paths held in variables; read it to see what they are"
+    return "CHECK", "purge script deletes no literal path that exists now (read it anyway)"
+
+
 def classify_backup(path, protected, corpus, mounts, age_days):
     """(tier, reason) for a file whose name looks like a backup copy."""
     prot = protection(path, protected)
@@ -232,14 +245,12 @@ def scan(protected, corpus, mounts):
         if status != "rc":
             continue
         postrm = f"/var/lib/dpkg/info/{pkg}.postrm"
-        paths = sorted(set(re.findall(r"rm\s+-[a-zA-Z]*\s+[\"']?(/[\w./-]+)", open(postrm).read()))) if os.path.exists(postrm) else []
-        live = [p for p in paths if os.path.exists(p)]
-        if live:
-            add("DANGER", f"package {pkg} (removed, config left)", 0, f"purging it deletes {', '.join(live)}, which exist now. Do NOT purge", "")
-        else:
-            add("CHECK", f"package {pkg} (removed, config left)", 0, "purge script deletes nothing that exists now", f"dpkg --purge {pkg}")
+        tier, reason = purge_risk(open(postrm, errors="ignore").read() if os.path.exists(postrm) else "")
+        add(tier, f"package {pkg} (removed, config left)", 0, reason,
+            f"dpkg --purge {pkg}   # interactive; never DEBIAN_FRONTEND=noninteractive" if tier == "CHECK" else "")
     running = os.uname().release
-    kernels = sorted(re.findall(r"^ii\s+linux-image-(\d[\w.-]+-amd64)\s", sh("dpkg", "-l"), re.M))
+    kernels = sorted(re.findall(r"^ii\s+linux-image-(\d[\w.-]+-amd64)\s", sh("dpkg", "-l"), re.M),
+                     key=lambda k: [int(x) for x in re.findall(r"\d+", k)])  # numeric: -100 is newer than -57
     keep = {running, *kernels[-2:]}  # running, newest, and one fallback to boot if the newest breaks
     for k in kernels:
         if k not in keep:
@@ -303,6 +314,17 @@ def self_test():
         bad += got != "CHECK"; print(f"{'ok ' if got == 'CHECK' else 'BAD'} /etc backup    {got:6} (want CHECK)")
         bad += shlex.split(f"rm -rf -- {shlex.quote(t + '/a $(x) b')}")[-1] != t + "/a $(x) b"
         print("ok  plan commands are shell-quoted")
+        certbot_like = 'if [ "$1" = purge ]; then db_input high certbot/remove_live_certs; db_go; rm -rf /etc/letsencrypt.gone; fi'
+        got, _ = purge_risk(certbot_like)
+        bad += got != "DANGER"; print(f"{'ok ' if got == 'DANGER' else 'BAD'} postrm that asks first      {got} (want DANGER)")
+        got, _ = purge_risk(f"rm -rf {t}/data")
+        bad += got != "DANGER"; print(f"{'ok ' if got == 'DANGER' else 'BAD'} postrm deletes live folder  {got} (want DANGER)")
+        got, _ = purge_risk('DIR=/var/x; rm -rf "$DIR"')
+        bad += got != "DANGER"; print(f"{'ok ' if got == 'DANGER' else 'BAD'} postrm rm of a variable     {got} (want DANGER)")
+        got, _ = purge_risk("update-rc.d foo remove")
+        bad += got != "CHECK"; print(f"{'ok ' if got == 'CHECK' else 'BAD'} harmless postrm             {got} (want CHECK)")
+        ks = sorted(["6.1.0-57-amd64", "6.1.0-100-amd64", "6.1.0-9-amd64"], key=lambda k: [int(x) for x in re.findall(r"\d+", k)])
+        bad += ks[-1] != "6.1.0-100-amd64"; print(f"{'ok ' if ks[-1] == '6.1.0-100-amd64' else 'BAD'} kernel sort: newest is {ks[-1]}")
         print("self-test:", "PASS" if not bad else f"FAIL ({bad})")
         return bad
 

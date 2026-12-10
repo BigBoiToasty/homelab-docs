@@ -78,7 +78,7 @@ Run before any cleanup: `sudo python3 scripts/find-junk.py --plan /tmp/junk-plan
 | SAFE | Rebuildable: caches, dangling images, old snap revisions | Fine to clear |
 | LIKELY | A backup copy older than 30 days whose original still exists, referenced nowhere; kernels older than the newest two | Glance at it, then clear |
 | CHECK | Looks unused, but the script can't know what it is | Owner decides, item by item |
-| DANGER | Removing it the obvious way breaks something (e.g. a package purge that deletes live folders) | Don't |
+| DANGER | Removing it the obvious way breaks something: a package purge that deletes live folders, asks questions first (certbot), or deletes paths held in variables | Don't; read the script |
 | KEEP | Protected, mounted into a container, or named by compose, systemd, cron, a script or these docs | Leave it |
 
 **Protected list:** `/etc/homelab/protected-paths` on the VM (path, label, why). It stays off GitHub because it names real paths. Labels: DATA (irreplaceable), SECRET (keys, tokens, vault), CONFIG (live service config), CACHE (safe to clear). Anything on it, or under it, is never offered for deletion. Add new things the day you create them. Without the file, the script refuses to run.
