@@ -115,8 +115,20 @@ To remove a site: delete `~/docker/reverse-proxy/conf.d/<name>.conf`, run `docke
 ```bash
 certbot certificates                 # expiry dates
 certbot renew --dry-run              # proves renewal will work
-# nginx reloads itself after a renewal (deploy hook since 2026-10-04)
+# nginx reloads itself after a renewal (deploy hook in the renewal config)
 ```
+
+`homelab-alerts` posts in `#homelab` if the certificate is missing, close to expiry, or not the one nginx serves.
+
+## Cleanup rules
+
+Written after a cleanup deleted the wildcard certificate (2026-12-03, [incident log](incident-log.md)).
+
+1. **List first, delete later.** Write every candidate down with what it is, what deleting it removes, and how to undo it. The owner says yes per item, not to "the cleanup".
+2. **Search the docs for each item** (`grep -rni <name> ~/homelab-docs`). A "never" in the docs wins.
+3. **Leftover packages (`rc` in `dpkg -l`):** read `/var/lib/dpkg/info/<pkg>.postrm` before purging. Skip any whose purge deletes a folder something else still uses (certbot, docker, nvidia, zfs).
+4. **Never in a cleanup:** `/etc/letsencrypt`, `/root/.secrets`, `*/secrets/`, `.env` files, container config folders, anything under `/mnt/tank/backups`.
+5. **Afterwards:** `homelab-alerts.py --dry-run` shows nothing new, and the sites still answer.
 
 ## VNC desktop (Tailscale-only)
 

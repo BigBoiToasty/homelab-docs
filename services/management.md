@@ -58,6 +58,7 @@ Two sources post to Discord `#homelab`. They use the normal internet connection,
 - A container unhealthy, restarting, or stopped. Gluetun gets its own message ("Mullvad probably expired").
 - Any failed systemd unit.
 - Backups: no new Terraria tar or app dump in 26 h; the Immich photo copy log not reporting `OK`.
+- The wildcard certificate: file or renewal config missing, expiring within 20 days, or nginx serving a different certificate than the file on disk (since 2026-12-10).
 - Tailscale down on the VM, the watchdog having restarted it, the Proxmox host offline on the tailnet, or a key expiring within 14 days.
 - Monthly patch reminder: `homelab-patch-reminder.timer` (1st, 10:00) runs `/usr/local/bin/homelab-patch-reminder.py`.
 - To silence an alert, add its key (e.g. `container:gluetun`) to `/etc/homelab-alerts/silence`. Test with `homelab-alerts.py --dry-run`. The webhook URL is in Vaultwarden, copied under `~/docker/management/secrets/`.

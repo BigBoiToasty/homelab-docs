@@ -66,6 +66,8 @@ Family use a few apps from one simple page, over Tailscale, and can't reach anyt
 
 ## ✅ Done
 
+- ✅ Wildcard certificate re-issued after the 2026-12-03 cleanup deleted it; certificate checks added to `homelab-alerts`, apt pinned against `certbot`, cleanup rules written (2026-12-10). → [incident log](../runbooks/incident-log.md)
+
 - ✅ Patching set up: first full round (apt incl. kernel, all `:latest` stacks except Wolf/Immich/Supabase), daily Debian security updates, Diun new-image posts and a monthly reminder in `#homelab`; NVIDIA held at 615 (2026-12-03). → [maintenance](../runbooks/maintenance.md#update-containers)
 - ✅ Terraria on 1.4.6.2 via a local image (2026-12-03). → [gaming](../services/gaming.md)
 - ✅ Cleanup: build cache, npm/apt caches, unused images, kernels 6.1.0-51/52, old config and cert backups, old Ghost prefix removed; disk 135 → 102 GB (2026-12-03).

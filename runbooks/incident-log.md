@@ -6,6 +6,14 @@ Everything that has gone wrong, newest first: what it looked like, why it happen
 
 ---
 
+### 2026-12-03 · Cleanup deleted the wildcard certificate ✅
+- **Symptom:** none for 6 days. Found 2026-12-09 while adding a site: `/etc/letsencrypt/live` didn't exist on the VM or inside `nginx-proxy`. Sites kept working only because nginx had the certificate in memory; certbot ran twice a day and logged "No renewals were attempted".
+- **Cause:** the 2026-12-03 VM cleanup purged leftover (`rc`) packages, including the apt `certbot` removed in October. Its purge script deleted `/etc/letsencrypt` and `/var/log/letsencrypt`, which the snap certbot also uses: certificate, renewal config, Cloudflare credentials and deploy hook all went. The docs already said "never `apt purge certbot`"; the cleanup didn't check them. The folder was recreated empty the next morning, so `nginx-proxy`'s bind mount still pointed at the deleted one.
+- **Impact if not found:** the next nginx restart or VM reboot would have taken every tailnet site down; otherwise they'd all have broken when the certificate expired (2027-02-21). Public sites (Cloudflare Tunnel) were not affected.
+- **Fix (2026-12-10):** new Cloudflare API token in `/root/.secrets/cloudflare.ini` (outside `/etc/letsencrypt`); re-issued the wildcard with `--deploy-hook 'docker exec nginx-proxy nginx -s reload'`; tested the config in a throwaway container, then restarted `nginx-proxy` to reattach the mount; `certbot renew --dry-run` passes.
+- **So it can't happen silently again:** `homelab-alerts` now checks the certificate file, its renewal config, expiry (< 20 days) and that nginx serves the same certificate as the file on disk; apt is pinned so it can never install `certbot` again (`/etc/apt/preferences.d/no-apt-certbot`); cleanups follow the rules in [maintenance](maintenance.md#cleanup-rules).
+- **If it comes back:** `ls /etc/letsencrypt/live/*/`, `docker exec nginx-proxy ls /etc/letsencrypt/live/`, `certbot renew --dry-run`.
+
 ### 2026-12-02 · Wolf streamed with the CPU encoder after the driver downgrade ✅
 - **Symptom:** after the 615 → 610.57.04 downgrade and reboot, the first test stream got no video (Moonlight: `No video received from host`) and Wolf's log said `Using h264 encoder: x264`.
 - **Cause:** the driver volume was rebuilt and Wolf started before the reboot, so the 610 libraries ran against the still-loaded 615 kernel module (`cuInit ... CUDA_ERROR_SYSTEM_DRIVER_MISMATCH`). GStreamer cached the NVIDIA plugin as broken in `/root/.cache/gstreamer-1.0/` inside the Wolf container and didn't retry it after the reboot or on `docker restart`.

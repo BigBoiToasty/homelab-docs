@@ -49,7 +49,7 @@ How it is wired:
 - The host-native nginx package is still installed but `inactive` and `disabled`. Remove it, or leave it disabled so it never races the container for :80/:443.
 - `nginx -t` inside the container passes.
 
-**Certificates:** one wildcard certificate (`example.com`, `*.example.com`) serves every site. The snap certbot renews it through Cloudflare DNS, and a deploy hook (`/etc/letsencrypt/renewal-hooks/deploy/reload-nginx-proxy.sh`) reloads `nginx-proxy` afterwards. `/etc/letsencrypt` is bind-mounted read-only into `nginx-proxy`. Never `apt purge certbot`: Debian's purge script can delete `/etc/letsencrypt`.
+**Certificates:** one wildcard certificate (`example.com`, `*.example.com`) serves every site. The snap certbot renews it through Cloudflare DNS, and the renewal config's deploy hook (`docker exec nginx-proxy nginx -s reload`) reloads `nginx-proxy` afterwards. The Cloudflare token is in `/root/.secrets/cloudflare.ini` (`600`). `/etc/letsencrypt` is bind-mounted read-only into `nginx-proxy`; if the folder is ever deleted and recreated, restart the container so the mount sees the new one. Never `apt purge certbot`: Debian's purge script deletes `/etc/letsencrypt` (it did on 2026-12-03), so apt is pinned to never install it.
 
 ### 2.2 Cloudflare Tunnel
 
