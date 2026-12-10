@@ -99,6 +99,7 @@ Family use a few apps from one simple page, over Tailscale, and can't reach anyt
 - ✅ Nightly database dumps of Vaultwarden, n8n, Immich and Supabase (2026-10-04). → [maintenance](../runbooks/maintenance.md#nightly-app-database-dumps)
 - ✅ Ollama prompt cache capped at 1 GiB, container at 3 GiB (2026-10-03).
 - ✅ Reserved memory for `tailscaled` and `sshd`; smarter Tailscale watchdog (2026-10-03).
+- ✅ Monitor and family pages deploy from the private `homelab-pages` repo every 5 minutes (`pages-update.sh`, 2026-12-10).
 - ✅ Portfolio rebuilds itself from GitHub every 5 minutes (`portfolio-update.sh`, 2026-09-29).
 - ✅ Data disk no longer reserves its full 1.5 TB on hddpool (`refreservation=none`, checked 2026-09-28).
 - ✅ First Proxmox backup of VM 100: storage `hddpool-backups` (600 GiB), 46 GB archive in 2 h 51 min, VM never paused. Nightly job at 05:00, keep-last 7 (2026-09-27/28).
