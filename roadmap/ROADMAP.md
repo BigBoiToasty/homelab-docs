@@ -1,6 +1,6 @@
 # Roadmap
 
-> Planned work, tech debt and wishlist for the homelab. Last updated 2026-12-09.
+> Planned work, tech debt and wishlist for the homelab. Last updated 2026-12-11.
 > Each task says **why** it matters and links to where the details live. Tick the box when done and move the line to [Done](#-done). Problems and their fixes are in the [incident log](../runbooks/incident-log.md).
 
 **Legend:** 🟠 urgent (risk of losing data) · 🟡 soon · ⚪ someday · ✅ done
@@ -50,6 +50,7 @@ Family use a few apps from one simple page, over Tailscale, and can't reach anyt
 - [ ] **Tune Immich jobs:** lower job concurrency in Admin → Jobs and run face detection / smart search overnight. → [services/immich.md](../services/immich.md#memory-and-cpu)
 - [ ] **Small memory settings:** `OLLAMA_MAX_LOADED_MODELS=1` for Ollama; `NODE_OPTIONS=--max-old-space-size=768` for n8n (cleans up before its 1 GiB cap). → [ai-tools](../services/ai-tools.md)
 - [ ] **Pi-hole as the tailnet's DNS** for ad blocking.
+- [ ] **Try Magnitude on the desktop** ([magnitudedev/magnitude](https://github.com/magnitudedev/magnitude)): runs MoE models bigger than VRAM by spreading them over VRAM, RAM and SSD. Test Qwen4 35B-A3B on the RX 9070 XT (AMD runs on Vulkan; RDNA4 support unconfirmed). Not for the server: its 2060 holds Ollama and the bulk disk is HDD. Keep the model files on `/mnt/tank/models/` and copy the one to run onto the desktop's SSD.
 - [ ] **Renew Mullvad** (gluetun down since ~2026-09-27). Afterwards:
   - `docker restart gluetun qbittorrent`;
   - remove both from `/etc/homelab-alerts/silence` and un-pause Kuma's qBittorrent monitor;
