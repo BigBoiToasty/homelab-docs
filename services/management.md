@@ -56,6 +56,7 @@ Two sources post to Discord `#homelab`. They use the normal internet connection,
 
 - Disk ≥ 85 % (🔴 at 90 %) on `/`, `/mnt/tank`, `/mnt/photo-copy`.
 - Memory < 8 % available for 10 min; swap > 80 %.
+- Terraria using ≥ 80 % of its memory cap (checked every run, no 10-min delay); Terraria stopped with any exit code (since 2026-12-16).
 - A container unhealthy, restarting, or stopped. Gluetun gets its own message ("Mullvad probably expired").
 - Any failed systemd unit.
 - Backups: no new Terraria tar or app dump in 26 h; the Immich photo copy log not reporting `OK`.
