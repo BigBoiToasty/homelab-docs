@@ -62,6 +62,10 @@ fi
 
 if want containers; then
   s=$(silenced); s=${s:-^$}
+  # game mode stops these on purpose while a Wolf app runs (same rule as game-mode-auto)
+  if docker ps --format '{{.Image}}' | grep -E '^ghcr\.io/games-on-whales/' | grep -qvE '^ghcr\.io/games-on-whales/(wolf|wolf-ui):'; then
+    s="$s|$(sed -n 's/^APPS=(\(.*\)).*/\1/p' /usr/local/bin/game-mode | tr ' ' '|')"
+  fi
   # "none found" only means something if docker actually answered
   check "docker answers (>= 20 running)"       '^ok [0-9]+$' "n=\$(docker ps -q | grep -cE '^[0-9a-f]{12}\$'); [ \$n -ge 20 ] && echo ok \$n || echo only \$n"
   D="docker info --format '{{.ServerVersion}}' | grep -qE '^[0-9]' || { echo docker-not-answering; exit; };"

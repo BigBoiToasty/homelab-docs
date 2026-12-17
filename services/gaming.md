@@ -12,6 +12,12 @@
 | terraria | `terraria-local:1.4.6.2`, built from `~/docker/gaming/terraria.Dockerfile` | 7777 tcp+udp | 3 GiB | `/srv/games/terraria/Worlds`, `/srv/games/terraria/configs` | `brammys/terraria` stopped at 1.4.5.7, so the Dockerfile keeps its entrypoint and swaps in the official server files. New version: bump `TV=` (e.g. `1463`) and `docker compose build terraria && docker compose up -d terraria`. Running again since 2026-12-03; watch the restart loop ([incident log](../runbooks/incident-log.md)). `stop_grace_period: 60s` so the save on stop isn't cut off (Docker's default is 10 s). Saved every 10 min by cron (below). World `world1expert`: Large, **Expert** (`difficulty=1` in `serverconfig.txt`, which has CRLF line endings), started 2026-12-16. It replaced the Classic `world1`, whose backups were removed at the owner's request. |
 | playit | `ghcr.io/playit-cloud/playit-agent:latest` | host network | none | — | `SECRET_KEY` written literally in compose. The only Playit agent since 2026-10-04; the duplicate host service is disabled ([why](../architecture/networking-and-security.md#24-game-traffic-via-playitgg)). |
 
+## Status and join notices
+
+- **`game-status`** (`/usr/local/bin/game-status`, add `--latest` to check terraria.org for a newer build): who's on Terraria and Minecraft, Terraria memory against its cap and its peak, last save, last hourly copy, Playit and the join notifier. Read-only apart from typing `playing` into Terraria's console. Use it instead of checking by hand.
+- **Join/leave notices:** `game-join-notify.service` (`/usr/local/bin/game-join-notify.py`) follows both servers' logs and posts "🟢 name joined Terraria" / "⚪ name left" to Discord: `secrets/discord-gaming-webhook` if that file exists, else #homelab. Chat lines can't fake a join. `game-join-notify.py --test '<log line>'` shows what a line would post.
+- Players arrive from `172.22.0.1`, the Docker network's gateway, because Playit forwards to the published port.
+
 ## Who can reach it
 
 - **Internet:** Minecraft and Terraria, through Playit. Nothing else in this stack should be tunnelled; check the Playit dashboard that RCON (25575) is not.
