@@ -96,8 +96,8 @@ fi
 if want backups; then
   check "app dumps < 26 h"       '^fresh' "[ -n \"\$(find /root/backups/app-dumps -mindepth 1 -maxdepth 1 -mmin -1560)\" ] && echo fresh || ls -t /root/backups/app-dumps | head -1"
   check "Terraria backup < 26 h" '^fresh' "[ -n \"\$(find /mnt/tank/backups/terraria -name '*.tar.gz' -mmin -1560)\" ] && echo fresh || echo stale"
-  check "Terraria saved < 15 min" '^fresh' "[ -n \"\$(find /srv/games/terraria/Worlds/world1.wld -mmin -15)\" ] && echo fresh || echo stale"
-  check "Terraria hourly < 70 min" '^fresh' "[ -n \"\$(find /mnt/tank/backups/terraria/hourly -name 'world1_*.wld' -mmin -70)\" ] && echo fresh || echo stale"
+  check "Terraria saved < 15 min" '^fresh' "[ -n \"\$(find /srv/games/terraria/Worlds/world1expert.wld -mmin -15)\" ] && echo fresh || echo stale"
+  check "Terraria hourly < 70 min" '^fresh' "[ -n \"\$(find /mnt/tank/backups/terraria/hourly -name 'world1expert_*.wld' -mmin -70)\" ] && echo fresh || echo stale"
 fi
 
 if want alerts; then
