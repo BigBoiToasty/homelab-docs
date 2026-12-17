@@ -59,6 +59,8 @@ Two sources post to Discord `#homelab`. They use the normal internet connection,
 - Terraria using ≥ 80 % of its memory cap (checked every run, no 10-min delay); Terraria stopped with any exit code (since 2026-12-16).
 - A container unhealthy, restarting, or stopped. Gluetun gets its own message ("Mullvad probably expired"). While a Wolf app runs, the containers `game-mode` stops are skipped (read from its `APPS=` line); `verify-homelab.sh` uses the same rule.
 - Any failed systemd unit.
+- A ZFS pool on the Proxmox host not `online`, read from Prometheus (`node_zfs_zpool_state`, job `pve-host`), or no pool data at all (since 2026-12-17).
+- Uptime Kuma's monitors are also scraped by Prometheus (job `uptime-kuma`, API key in `secrets/kuma-metrics-key`, mounted read-only) and drawn on the Services dashboard: app status timeline, response times, soonest certificate expiry.
 - Backups: no new Terraria tar or app dump in 26 h; the Immich photo copy log not reporting `OK`.
 - The wildcard certificate: file or renewal config missing, expiring within 20 days, or nginx serving a different certificate than the file on disk (since 2026-12-10).
 - Tailscale down on the VM, the watchdog having restarted it, the Proxmox host offline on the tailnet, or a key expiring within 14 days.

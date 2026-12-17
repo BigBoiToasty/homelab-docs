@@ -14,7 +14,7 @@ Things that can lose data or are one-line fixes.
 - [ ] **Check the router blocks inbound IPv6**: everything published on `[::]` depends on it. → [finding 10](../architecture/networking-and-security.md#62-findings-and-recommended-fixes)
 - [ ] **Terraria:** running again on 1.4.6.2 (2026-12-03); un-pause its Kuma monitor, and check `docker inspect terraria -f '{{.RestartCount}}'` stays low. → [incident log](../runbooks/incident-log.md)
 - [ ] **Patch the Proxmox host** (UI: node → Updates → Upgrade, reboot when convenient).
-- [ ] **Replace HDD `sdj`** in hddpool: pending sectors rose again (1 → 2) and it has 1 offline uncorrectable. hddpool is raidz1, so this disk is its only spare margin. → [incident-log](../runbooks/incident-log.md#2026-10-26--hdd-sdj-pending-sectors-rose-again-)
+- [ ] 🔴 **hddpool is DEGRADED since 2026-12-13** (likely `sdj` faulted; [incident](../runbooks/incident-log.md)). **Replace HDD `sdj`** in hddpool: pending sectors rose again (1 → 2) and it has 1 offline uncorrectable. hddpool is raidz1, so this disk is its only spare margin. → [incident-log](../runbooks/incident-log.md#2026-10-26--hdd-sdj-pending-sectors-rose-again-)
 - [ ] **Reseat the 256 GB M.2 SSD in the Proxmox host** (connection errors; flash healthy), then recheck its SMART counters. → [host-and-vm.md](../architecture/host-and-vm.md#proxmox-host)
 - [ ] **Off-site copy** of the photos, database dumps and secrets (e.g. Backblaze B2).
 - [ ] **Test-restore the VM 100 backup once**: it has never been tried (needs VM 100 off for 1–2 h). → [disaster-recovery §5.2](../runbooks/disaster-recovery.md#52-validation-procedures-run-quarterly-record-results)
