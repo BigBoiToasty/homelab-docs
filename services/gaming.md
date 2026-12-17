@@ -28,7 +28,7 @@ Access control today:
 | Server | Who can join | Recommended |
 |---|---|---|
 | Minecraft | Anyone with a real Minecraft account (`online-mode=true`), **no whitelist**, no ops | `ENABLE_WHITELIST=true`, `ENFORCE_WHITELIST=true`, `WHITELIST=<names>` in compose, recreate |
-| Terraria | **Anyone**, no server password | Add `password=<YOUR_SECRET>` to `serverconfig.txt` |
+| Terraria | Anyone with the **server password** (set 2026-12-17: `password=` in `serverconfig.txt`, CRLF line endings; changed live with the console command `password <new>`) | Change it if the address leaks; joins are posted to Discord |
 
 ## Backups
 
