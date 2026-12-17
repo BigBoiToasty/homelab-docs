@@ -9,7 +9,7 @@
 |---|---|---|---|---|---|
 | minecraft | `itzg/minecraft-server:latest` | 25565 (game), 25575 (RCON, `127.0.0.1` only since 2026-11-03) | 5 GiB | `/srv/games/minecraft/data → /data` | `TYPE=PAPER`, `USE_AIKAR_FLAGS`, `INIT_MEMORY=1G`, `MAX_MEMORY=4G`, `ENABLE_RCON`; healthy. Everything (server files **and** `world/`) is inside `data/`; nothing else lives in `/srv/games/minecraft`. |
 | mc-backup | `itzg/mc-backup:latest` | — | 512 MiB | reads `/srv/games/minecraft/data` (ro), writes `/mnt/tank/backups/minecraft` | Every 24 h, prunes archives older than 7 days. Reads the same folder as the server (fixed 2026-09-26). |
-| terraria | `terraria-local:1.4.6.2`, built from `~/docker/gaming/terraria.Dockerfile` | 7777 tcp+udp | 2 GiB | `/srv/games/terraria/Worlds`, `/srv/games/terraria/configs` | `brammys/terraria` stopped at 1.4.5.7, so the Dockerfile keeps its entrypoint and swaps in the official server files. New version: bump `TV=` (e.g. `1463`) and `docker compose build terraria && docker compose up -d terraria`. Running again since 2026-12-03; watch the restart loop ([incident log](../runbooks/incident-log.md)). Backed up nightly by cron. |
+| terraria | `terraria-local:1.4.6.2`, built from `~/docker/gaming/terraria.Dockerfile` | 7777 tcp+udp | 3 GiB | `/srv/games/terraria/Worlds`, `/srv/games/terraria/configs` | `brammys/terraria` stopped at 1.4.5.7, so the Dockerfile keeps its entrypoint and swaps in the official server files. New version: bump `TV=` (e.g. `1463`) and `docker compose build terraria && docker compose up -d terraria`. Running again since 2026-12-03; watch the restart loop ([incident log](../runbooks/incident-log.md)). `stop_grace_period: 60s` so the save on stop isn't cut off (Docker's default is 10 s). Saved every 10 min by cron (below). |
 | playit | `ghcr.io/playit-cloud/playit-agent:latest` | host network | none | — | `SECRET_KEY` written literally in compose. The only Playit agent since 2026-10-04; the duplicate host service is disabled ([why](../architecture/networking-and-security.md#24-game-traffic-via-playitgg)). |
 
 ## Who can reach it
@@ -29,7 +29,9 @@ Access control today:
 | What | How | Where | State |
 |---|---|---|---|
 | Minecraft world | mc-backup: RCON `save-off` → `save-all` → tar → `save-on`, so backups are consistent without stopping the server | `/mnt/tank/backups/minecraft` | Working. Verified 2026-09-26: newest archive has `world/level.dat` and all 59 region files |
-| Terraria world | Root cron `0 4 * * *` tar of `/srv/games/terraria` | `/mnt/tank/backups/terraria` | Working (archives on 2026-09-25 and 09-26) |
+| Terraria world | Root cron `0 4 * * *` tar of `/srv/games/terraria`, keeps 7 days | `/mnt/tank/backups/terraria` | Working. Restore-tested 2026-12-16 |
+| Terraria saves | Root cron `5-59/10 * * * *` types `save` into the server console (`/tmp/terraria_input`). Before this, the world was only seen saving when the server stopped (5 days without a save, 2026-12-11 to 12-16) | `world1.wld` + `world1.wld.bak` (the save before) | Since 2026-12-16 |
+| Terraria hourly | Root cron `8 * * * *` copies `world1.wld` to `world1_<hour>.wld`, each overwritten a day later: the last 24 hours, one per hour | `/mnt/tank/backups/terraria/hourly` | Since 2026-12-16. Roll back: stop the server, copy one over `Worlds/world1.wld`, start it |
 
 Both backup folders are inside the same VM, so they don't protect against losing the VM. See [the roadmap](../roadmap/ROADMAP.md).
 
@@ -45,4 +47,4 @@ The JVM flags are Aikar's, added by the image when `USE_AIKAR_FLAGS=true` (see `
 - **`-Xms1G`, not 4G:** `AlwaysPreTouch` claims the starting heap immediately. Starting at 1 GiB avoids pinning 4 GiB while the server is idle.
 - **G1 tuning:** targets 200 ms pauses with a large young generation, because most game objects (chunks, entities) die young.
 - **Observed:** ~920 MiB at idle.
-- **Terraria's 2 GiB cap** is generous (it uses ~50 MiB); it mainly guards against leaks.
+- **Terraria's 3 GiB cap:** it used 1.3 GiB with one player (2026-12-16); raised from 2 GiB for up to 10 players.
