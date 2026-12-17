@@ -15,6 +15,8 @@ flowchart TB
 
 One VM runs all the Docker containers, rather than one VM or LXC per service. That's a common, sensible homelab design: one OS to patch, one Docker to manage, one GPU owner. The trade-off is that the VM is a single point of failure, which makes VM-level backups important (see the [roadmap](../roadmap/ROADMAP.md)).
 
+> **Read-only access from the VM (since 2026-12-17):** key `~/.ssh/pve_readonly` (alias `pve-ro`) is pinned in the host's `/root/.ssh/authorized_keys` with `restrict,command="/usr/local/bin/homelab-ro",from="<VM LAN IP>,<VM tailnet IP>"`. `homelab-ro` allows only read commands (`zpool-status`, `zfs-list`, `qm-config`, `storage-cfg`, `jobs-cfg`, `backups`, `smart`, `tasks`, …; `ssh pve-ro help` lists them) and refuses everything else, with no shell or forwarding. Every change on the host is typed by the owner. Remove that line to revoke.
+
 ## Proxmox host
 
 | Item | Value |
