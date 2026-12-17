@@ -13,6 +13,12 @@ Everything that has gone wrong, newest first: what it looked like, why it happen
 - **What's safe:** Immich originals have a nightly copy on fastpool (`/mnt/photo-copy`); app dumps are on the boot disk; game worlds live on fastpool.
 - **Next:** check `smartctl -a /dev/sdj`, note its serial (`ls -l /dev/disk/by-id | grep sdj`), replace the faulted disk (`zpool replace`), let it resilver, then scrub. Avoid heavy writes and scrubs until the replacement is in.
 
+### 2026-12-02 to 12-11 · Nightly VM 100 backup stopped ✅
+- **Symptom:** the 05:00 vzdump to `hddpool-backups` failed with "Disk quota exceeded"; no new backup from 2026-12-02 to 12-11 (the dataset's used space didn't change on those nights; earlier sessions noted failures from ~11/30).
+- **Fix:** the owner fixed it on 2026-12-11 (during the UPS install outage).
+- **Verified 2026-12-17 from host metrics:** every night since 2026-12-12 the oldest backup is pruned and a new ~58 GB one is written (keep-last 7); the dataset sits around 500 of its 600 GiB quota.
+- **Lesson:** check the dataset's used space around 05:00 (Prometheus, `mountpoint="/hddpool/backups"`) before calling the backup broken or fixed.
+
 ### 2026-12-03 · Cleanup deleted the wildcard certificate ✅
 - **Symptom:** none for 6 days. Found 2026-12-09 while adding a site: `/etc/letsencrypt/live` didn't exist on the VM or inside `nginx-proxy`. Sites kept working only because nginx had the certificate in memory; certbot ran twice a day and logged "No renewals were attempted".
 - **Cause:** the 2026-12-03 VM cleanup purged leftover (`rc`) packages, including the apt `certbot` removed in October. Its purge script asks before deleting live certificates, but the purge ran with `DEBIAN_FRONTEND=noninteractive`, which answered the question with the default and deleted `/etc/letsencrypt` and `/var/log/letsencrypt`, which the snap certbot also uses: certificate, renewal config, Cloudflare credentials and deploy hook all went. The docs already said "never `apt purge certbot`"; the cleanup didn't check them. The folder was recreated empty the next morning, so `nginx-proxy`'s bind mount still pointed at the deleted one.
