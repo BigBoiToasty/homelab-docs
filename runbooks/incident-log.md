@@ -8,10 +8,10 @@ Everything that has gone wrong, newest first: what it looked like, why it happen
 
 ### 2026-12-13 · hddpool DEGRADED, unnoticed for 4 days 🔴
 - **Symptom:** found 2026-12-17 while testing the monitor page: Prometheus has `node_zfs_zpool_state{zpool="hddpool",state="degraded"} = 1` since 2026-12-13 02:29. hddpool (raidz1: photo originals, media, VM backups, Terraria/Minecraft backups, model archive) has no redundancy left.
-- **Likely cause (from metrics, not yet confirmed by `zpool status`):** `sdj`, the disk with rising pending sectors since 2026-10-06. From 01:30 all three hddpool disks (`sdh`, `sdi`, `sdj`) were busy; `sdj` stayed at 100 % busy after the other two finished, and the pool went degraded right after. The host didn't reboot and the kernel still lists `sdj`, which fits ZFS faulting it for errors.
+- **Cause (confirmed 2026-12-17 by `zpool status -v`):** the monthly scrub (Sun 2026-12-13, finished 02:06, repaired 1M, 0 data errors) hit 33 read errors on `sdj`, and ZFS faulted it ("too many errors"). `errors: No known data errors`. Metrics first: `sdj`, the disk with rising pending sectors since 2026-10-06. From 01:30 all three hddpool disks (`sdh`, `sdi`, `sdj`) were busy; `sdj` stayed at 100 % busy after the other two finished, and the pool went degraded right after. The host didn't reboot and the kernel still lists `sdj`, which fits ZFS faulting it for errors.
 - **Not caught by alerts:** `homelab-alerts.py` only watched the VM. **Fix 2026-12-17:** it now reads every host pool's state from Prometheus and posts 🔴 when one isn't online (and "healthy again" when it recovers).
 - **What's safe:** Immich originals have a nightly copy on fastpool (`/mnt/photo-copy`); app dumps are on the boot disk; game worlds live on fastpool.
-- **Next:** owner runs `zpool status -v hddpool` on the host; replace the faulted disk (`zpool replace`), let it resilver, then scrub. Avoid heavy writes and scrubs until the replacement is in.
+- **Next:** check `smartctl -a /dev/sdj`, note its serial (`ls -l /dev/disk/by-id | grep sdj`), replace the faulted disk (`zpool replace`), let it resilver, then scrub. Avoid heavy writes and scrubs until the replacement is in.
 
 ### 2026-12-03 · Cleanup deleted the wildcard certificate ✅
 - **Symptom:** none for 6 days. Found 2026-12-09 while adding a site: `/etc/letsencrypt/live` didn't exist on the VM or inside `nginx-proxy`. Sites kept working only because nginx had the certificate in memory; certbot ran twice a day and logged "No renewals were attempted".
