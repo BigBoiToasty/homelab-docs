@@ -53,6 +53,13 @@ def is_speech(words, seconds):
     return seconds > 0 and words / seconds >= MIN_RATE
 
 
+def looping(text):
+    """Whisper stuck repeating itself ("uh, I think, uh, I think...", "yeah, yeah, yeah")."""
+    # shortcut: distinct-word ratio drops on very long real speech too; fine for reels (real ones measured >= 0.41)
+    w = [x.strip(".,!?-").lower() for x in text.split()]
+    return len(w) >= 6 and len(set(w)) / len(w) < 0.3
+
+
 def whisper_url():
     if WHISPER:
         return WHISPER
@@ -112,7 +119,7 @@ def main(export, folders, out):
             r = cache.get(url)
             said = ("(no transcript: download failed)" if not r else
                     "(no audio: photo post or silent video)" if r.get("speech") is False and not r["transcript"] else
-                    f"(no real speech, probably music; whisper guessed: {r['transcript'].strip()})" if r.get("speech") is False else
+                    f"(no real speech, probably music; whisper guessed: {r['transcript'].strip()})" if r.get("speech") is False or looping(r["transcript"]) else
                     r["transcript"].strip())
             d.write(f"## {i}. [{folder}] {url} @{owner}\n\n**Caption:** {caption.strip() or '(none)'}\n\n**Said:** {said}\n\n")
     done = sum(1 for i in items if i[1] in cache)
@@ -130,6 +137,7 @@ def self_test():
         {"label_values": [{"label": "Name", "value": "funny"}, {"dict": [{"dict": [{"label": "URL", "value": "u"}]}]}]}]
     assert list(reels(sample, {"cs stuff"})) == [("cs stuff", "https://www.instagram.com/reel/X/", "bob", "café")]
     assert not is_speech(3, 13.8) and not is_speech(0, 0) and is_speech(100, 40)
+    assert looping("Yeah, yeah, yeah, yeah, yeah, yeah.") and looping("So, uh, I think, " * 20) and not looping("I built the ultimate jellyfin server with three apps")
     print("self-test ok")
 
 
