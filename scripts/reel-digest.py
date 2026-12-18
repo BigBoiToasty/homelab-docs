@@ -14,6 +14,7 @@ WHISPER = os.environ.get("WHISPER_URL")  # default: IP of the running container 
 YTDLP = os.path.expanduser("~/.local/bin/yt-dlp")
 PAUSE = 4          # seconds between downloads, to stay polite to Instagram
 MAX_FAILS = 5      # this many failures in a row = Instagram is blocking us; stop instead of hammering
+NO_AUDIO = ("No video formats found", "Requested format is not available")  # photo post / silent reel
 MIN_RATE = 0.5     # words/second; below this whisper is guessing at music ("Thanks for watching!"), real talk is 2-3
 
 
@@ -65,9 +66,11 @@ def whisper_url():
 
 def transcribe(url, wurl):
     with tempfile.TemporaryDirectory() as tmp:
-        r = subprocess.run([YTDLP, "-q", "--no-warnings", "-f", "ba/b", "-o", f"{tmp}/a.%(ext)s", url],
+        r = subprocess.run([YTDLP, "-q", "--no-warnings", "-f", "ba", "-o", f"{tmp}/a.%(ext)s", url],
                            capture_output=True, text=True, timeout=300)
         files = os.listdir(tmp)
+        if any(m in r.stderr for m in NO_AUDIO):
+            return "", False
         if r.returncode or not files:
             raise RuntimeError("yt-dlp: " + (r.stderr.strip().splitlines() or ["no file"])[-1])
         data = open(os.path.join(tmp, files[0]), "rb").read()
@@ -107,7 +110,8 @@ def main(export, folders, out):
     with open(os.path.join(out, "digest.md"), "w") as d:
         for i, (folder, url, owner, caption) in enumerate(items, 1):
             r = cache.get(url)
-            said = ("(no transcript: download failed or photo post)" if not r else
+            said = ("(no transcript: download failed)" if not r else
+                    "(no audio: photo post or silent video)" if r.get("speech") is False and not r["transcript"] else
                     f"(no real speech, probably music; whisper guessed: {r['transcript'].strip()})" if r.get("speech") is False else
                     r["transcript"].strip())
             d.write(f"## {i}. [{folder}] {url} @{owner}\n\n**Caption:** {caption.strip() or '(none)'}\n\n**Said:** {said}\n\n")
