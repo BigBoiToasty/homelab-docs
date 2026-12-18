@@ -33,7 +33,7 @@ my @rules = (
   [ 'webhook URL', qr{(?:discord(?:app)?\.com/api/webhooks/\d+/[\w-]+|hooks\.slack\.com/services/[\w/]+)}i ],
   [ 'JWT', qr/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*/ ],
   [ 'credentials in URL', qr{\b[a-z][a-z0-9+.-]*://(?!user:pass)[^\s/:@<>`'"]+:[^\s/@<>`'"]+@}i ],
-  [ 'long random string', qr/(?<![\w\/.:+=-])(?=[A-Za-z0-9+\/_-]*[0-9])(?=[A-Za-z0-9+\/_-]*[a-z])(?=[A-Za-z0-9+\/_-]*[A-Z])[A-Za-z0-9+\/_-]{32,}={0,2}(?![\w\/.-])/ ],
+  [ 'long random string', qr/(?<![\w\/.:+=-])(?=[A-Za-z0-9+\/_-]*[0-9])(?=[A-Za-z0-9+\/_-]*[a-z])(?=[A-Za-z0-9+\/_-]*[A-Z])(?=[A-Za-z0-9+\/_-]*[A-Za-z0-9+]{12})[A-Za-z0-9+\/_-]{32,}={0,2}(?![\w\/.-])/ ],
   [ 'e-mail address', qr/\b[\w.+-]+@(?!example\.(?:com|org|net)\b)(?!users\.noreply\.github\.com\b)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/ ],
   [ 'LAN IP (10.x / 192.168.x)', qr/(?<![\d.])(?:10\.\d{1,3}|192\.168)\.\d{1,3}\.\d{1,3}(?![\d.])/ ],
   [ 'Tailscale IP', qr/(?<![\d.])100\.(?!100\.100\.100(?![\d.]))(?!64\.0\.0(?![\d.]))(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}(?![\d.])/ ],
@@ -45,6 +45,7 @@ my @rules = (
   [ 'card-like number', qr/(?<![\d-])(?:\d{4}[ -]){3}\d{4}(?![\d-])/ ],
 );
 # shortcut: all-letter values under 12 chars are skipped (prose like "token: only"); a short all-letter password slips through, so add it to private-patterns.
+# A real key has a 12+ char run without - _ or /; hyphenated names (owner/Model-35B-A3B-GGUF) do not.
 my $assign_re = qr/\b[\w.-]*(?:password|passwd|passphrase|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|auth[_-]?key|client[_-]?secret)[\w.-]*["']?[ \t]*[:=][ \t]*["'`]?([^\s"'`,;)|]+)/i;
 
 my $hits = 0;
@@ -95,10 +96,11 @@ case "${1:-}" in
     bad=( "db_pass""word = s3cretValue" "-----BEGIN RSA PRIV""ATE KEY-----" "ghp""_abcdefghijklmnopqrstuvwxyz0123" \
           "https://discord.com/api/web""hooks/123/abcDEF" "mail me at joe@""gmail.com" "lan 10.0.""4.20" "box 192.16""8.1.7" \
           "ts 100.10""1.2.3" "me.tail1234.ts"".net" "call 555-""867-5309" "postgres://u:p""w@db" "hunter""2name" \
-          "mac aa:bb:cc:""dd:ee:ff" "v6 26""00:1700:abcd:1::5" )
+          "mac aa:bb:cc:""dd:ee:ff" "v6 26""00:1700:abcd:1::5" "tok Zq8xLw3Pk9""Rt2VbN7mYc-4HsJ6dGfQ1aEo" )
     good=( 'password=<YOUR_SECRET>' 'LAN 192.168.x.x' 'gateway 172.17.0.1:5678' 'dns 100.100.100.100' \
            'https://n8n.example.com' '<vm>.<tailnet>.ts.net' 'POSTGRES_PASSWORD=x' 'image 17.6.1.136' \
-           'token required' 'RCON password-protected' 'sha256:deadbeefdeadbeefdeadbeefdeadbeefdeadbeef' )
+           'token required' 'RCON password-protected' 'sha256:deadbeefdeadbeefdeadbeefdeadbeefdeadbeef' \
+           'huihui-ai/Huihui-gemma-4-12B-it-qat-q4_0-unquantized-abliterated-GGUF' )
     fails=0
     for s in "${bad[@]}";  do printf 't\t1\t%s\n' "$s" | PRIVATE_FILE=$t/p perl -e "$CHECK_PL" 2>/dev/null && { echo "MISSED: $s"; fails=1; }; done
     for s in "${good[@]}"; do printf 't\t1\t%s\n' "$s" | PRIVATE_FILE=$t/p perl -e "$CHECK_PL" 2>/dev/null || { echo "FALSE POSITIVE: $s"; fails=1; }; done
