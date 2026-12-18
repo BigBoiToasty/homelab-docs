@@ -14,6 +14,7 @@ WHISPER = os.environ.get("WHISPER_URL")  # default: IP of the running container 
 YTDLP = os.path.expanduser("~/.local/bin/yt-dlp")
 PAUSE = 4          # seconds between downloads, to stay polite to Instagram
 MAX_FAILS = 5      # this many failures in a row = Instagram is blocking us; stop instead of hammering
+MIN_RATE = 0.5     # words/second; below this whisper is guessing at music ("Thanks for watching!"), real talk is 2-3
 
 
 def fix(s):
@@ -47,6 +48,10 @@ def reels(collections, wanted):
                 yield folder, f.get("URL", ""), owner, fix(f.get("Caption") or "")
 
 
+def is_speech(words, seconds):
+    return seconds > 0 and words / seconds >= MIN_RATE
+
+
 def whisper_url():
     if WHISPER:
         return WHISPER
@@ -70,7 +75,7 @@ def transcribe(url, wurl):
     out = json.load(urllib.request.urlopen(req, timeout=900))
     if "error" in out:
         raise RuntimeError("whisper: " + out["error"])
-    return out["text"]
+    return out["text"], is_speech(len(out["words"]), out["duration"])
 
 
 def main(export, folders, out):
@@ -89,21 +94,23 @@ def main(export, folders, out):
     with open(cache_path, "a") as cf:
         for n, (folder, url, owner, caption) in enumerate(todo, 1):
             try:
-                text = transcribe(url, wurl); fails = 0
+                text, speech = transcribe(url, wurl); fails = 0
             except Exception as e:  # deleted reel, photo post, login wall: note it, retry on next run
                 print(f"[{n}/{len(todo)}] FAIL {url}: {e}"); fails += 1
                 if fails >= MAX_FAILS:
                     print("too many failures in a row; stopping. Rerun later (finished reels are cached)."); break
                 continue
-            rec = {"url": url, "folder": folder, "owner": owner, "caption": caption, "transcript": text}
+            rec = {"url": url, "folder": folder, "owner": owner, "caption": caption, "transcript": text, "speech": speech}
             cf.write(json.dumps(rec, ensure_ascii=False) + "\n"); cf.flush(); cache[url] = rec
             print(f"[{n}/{len(todo)}] ok {url}")
             time.sleep(PAUSE)
     with open(os.path.join(out, "digest.md"), "w") as d:
         for i, (folder, url, owner, caption) in enumerate(items, 1):
-            t = cache.get(url, {}).get("transcript")
-            d.write(f"## {i}. [{folder}] {url} @{owner}\n\n**Caption:** {caption.strip() or '(none)'}\n\n"
-                    f"**Said:** {t.strip() if t else '(no transcript: download failed)'}\n\n")
+            r = cache.get(url)
+            said = ("(no transcript: download failed or photo post)" if not r else
+                    f"(no real speech, probably music; whisper guessed: {r['transcript'].strip()})" if r.get("speech") is False else
+                    r["transcript"].strip())
+            d.write(f"## {i}. [{folder}] {url} @{owner}\n\n**Caption:** {caption.strip() or '(none)'}\n\n**Said:** {said}\n\n")
     done = sum(1 for i in items if i[1] in cache)
     print(f"digest: {os.path.join(out, 'digest.md')} ({done}/{len(items)} transcribed)")
 
@@ -118,6 +125,7 @@ def self_test():
                             {"dict": [{"dict": [{"label": "Username", "value": "bob"}], "title": ""}], "title": "Owner"}]}]}]},
         {"label_values": [{"label": "Name", "value": "funny"}, {"dict": [{"dict": [{"label": "URL", "value": "u"}]}]}]}]
     assert list(reels(sample, {"cs stuff"})) == [("cs stuff", "https://www.instagram.com/reel/X/", "bob", "café")]
+    assert not is_speech(3, 13.8) and not is_speech(0, 0) and is_speech(100, 40)
     print("self-test ok")
 
 
