@@ -1,0 +1,23 @@
+# tier	repo	commit	path	bytes	sha256
+desktop	ggml-org/Qwen4-35B-A3B-GGUF	a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11	Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf	10948032	3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
+desktop	ggml-org/Qwen4-35B-A3B-GGUF	a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11	Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf	27989660224	5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634
+desktop	ggml-org/Qwen4-35B-A3B-GGUF	a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11	Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf	4897230240	70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7
+desktop	ggml-org/Qwen4-35B-A3B-GGUF	a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11	mmproj-Qwen4-35B-A3B-Q8_0.gguf	614194208	a9a7a9f782a7865bf7df063814d0c7914d4c726979c397f9bcad7bd8a79cc491
+desktop	unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF	6e458b8add42681bfd023de5eab93637694aaf82	Devstral-Small-2-24B-Instruct-2512-Q4_K_M.gguf	14334446752	d14ba9edee1bb4c4996a726deb81e49ae81800a3216f0774634238c380aee496
+desktop	ggml-org/Qwen3-Coder-30B-A3B-Instruct-GGUF	ef85c7f175f00be8af4e1de0c14e59ce7e5d0db3	Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf	17988419552	f6050b4da22869aa3fb9d94bb3314e9fc5a027d4741c1f97761c387d6b2b2335
+desktop	ggml-org/gpt-oss-20b-GGUF	41e8a94d15d62070b36cf4553a0250717ecf46b8	gpt-oss-20b-MXFP4.gguf	12109566624	27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901
+desktop	google/gemma-4-12B-it-qat-q4_0-gguf	29d097773436b69ff9feafd636ab4cf873786537	gemma-4-12b-it-qat-q4_0.gguf	6975879296	93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b
+desktop	google/gemma-4-12B-it-qat-q4_0-gguf	29d097773436b69ff9feafd636ab4cf873786537	mmproj-gemma-4-12b-it-qat-q4_0.gguf	175115616	cb018338a7538a9814d994bfe54644c71eb7ed54e31eae2f721e45fd3c260da7
+archive	ggml-org/gpt-oss-120b-GGUF	f59990363fbbb67f01bce03e5e7bf0929e3e320b	gpt-oss-120b-MXFP4.gguf	63387346208	582bd40f6886200101f4c4ed9f25f3fe80cc14c86e9e2b37746cd8904a0c622d
+archive	Qwen/Qwen3-Coder-Next-GGUF	b82fb7382639d97b38fa7672e526c760c2fb358e	Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00001-of-00004.gguf	15524827040	6bcfc9f9c37901eeb92172e2ab871224dab36a453d263bcb2547f737409534da
+archive	Qwen/Qwen3-Coder-Next-GGUF	b82fb7382639d97b38fa7672e526c760c2fb358e	Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00002-of-00004.gguf	14872168352	817def0691ee9d08bf3dc4444be7aed29c9e52091e8fa9d97901ce7e7f6f01d3
+archive	Qwen/Qwen3-Coder-Next-GGUF	b82fb7382639d97b38fa7672e526c760c2fb358e	Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00003-of-00004.gguf	14503294496	23aa634d47dca9b4ca3ea249384e6f01951b24c83cdc076f37f6f43d6c99883f
+archive	Qwen/Qwen3-Coder-Next-GGUF	b82fb7382639d97b38fa7672e526c760c2fb358e	Qwen3-Coder-Next-Q4_K_M/Qwen3-Coder-Next-Q4_K_M-00004-of-00004.gguf	3510702144	249c768cc5f130dc731567d6edcbdacc48e14dec9e02c5dbe2b2185d2c5bdb2b
+desktop	unsloth/Qwen4-35B-A3B-GGUF	3260a77d6f04ad2a5b227b1915b6a1d148140fad	UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf	23664328800	d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433
+desktop	unsloth/Qwen4-35B-A3B-GGUF	3260a77d6f04ad2a5b227b1915b6a1d148140fad	UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf	11520258240	419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4
+desktop	unsloth/Qwen4-35B-A3B-GGUF	3260a77d6f04ad2a5b227b1915b6a1d148140fad	mmproj-F16.gguf	899283200	3805de49141d2695d7d399ec67766b9f9d9b5f7b00050c1f3e78b3793be77ac6
+desktop	huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF	cd4a6a66a2fa23be677e1fca1a415361aa894ecb	unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf	23664328800	b565fa2e0fab71d01e987948ac17048089072b2dbbf97dfa4d137088141997e0
+desktop	huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF	cd4a6a66a2fa23be677e1fca1a415361aa894ecb	unsloth/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf	11520258240	419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4
+desktop	huihui-ai/Huihui-gemma-4-12B-it-qat-q4_0-unquantized-abliterated-GGUF	2c26f29ecd20b540e66d1f62b5121fb8d251b50b	Huihui-gemma-4-12B-it-qat-q4_0-unquantized-abliterated-Q4_K.gguf	7381382240	8cfe39c96b966b2bc99d908315404914e9128fb35e134ca36f1a199507d6da6b
+desktop	huihui-ai/Huihui-gemma-4-12B-it-qat-q4_0-unquantized-abliterated-GGUF	2c26f29ecd20b540e66d1f62b5121fb8d251b50b	mmproj-model-bf16.gguf	175115776	bd94de2c9e403f851cc3841ffd45c478c3530072dfb006476534d18825e0bc84
+server	mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF	419ca34f424adbd9276c09e0271cb6b718e8da1d	Huihui-Qwen3.5-9B-abliterated.Q4_K_M.gguf	5627045248	ea1858ef4dc4b648b8dbb44612962a0333e945060dd0545ac0f28d7c4416e4b3

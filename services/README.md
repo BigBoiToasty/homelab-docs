@@ -66,6 +66,7 @@ The VM has four virtual disks ([details](../architecture/host-and-vm.md#disks-an
 | Samba drop area | `/mnt/tank/transfer` (incl. `claude/`) | data disk |
 | Media app configs | `/docker/media/config/*` | boot disk |
 | Media library (empty) | `/mnt/tank/media` | data disk |
+| LLM model archive (~280 GB, re-downloadable) | `/mnt/tank/models` ([download script](../scripts/models/download-models.sh)) | data disk |
 | Stirling settings (< 1 MB) | `/mnt/tank/stirling-pdf/extraConfigs` | data disk |
 | Ollama models (re-downloadable) | `/docker/appdata/ollama` | boot disk |
 | Named volumes (Grafana, Prometheus, Immich ML cache, Supabase config, Deno cache) | `/var/lib/docker/volumes` | boot disk |

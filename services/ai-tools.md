@@ -48,6 +48,10 @@ After editing the compose file, run `docker compose up -d` in `~/docker/ai-tools
 
 Ollama's `llama-server` keeps a prompt cache in **system RAM** (default up to 8 GiB) even though the model is on the GPU. With keep-alive `-1` it only grows; on 2026-10-03 it reached ~5.5 GB and filled the VM. Since then `LLAMA_ARG_CACHE_RAM=1024` caps the cache at 1 GiB and the container has a 3 GiB limit. A plain `docker restart` doesn't apply compose changes; use `docker compose up -d ollama`.
 
+## Model archive
+
+GGUF copies of open models, kept in case they stop being available: `/mnt/tank/models`, one folder per Hugging Face repo with its `SOURCE.txt` (repo and commit), model card and license. The list, with tiers (server, desktop, archive), is [`scripts/models/models.tsv`](../scripts/models/models.tsv); [`download-models.sh`](../scripts/models/download-models.sh) fetches and verifies them. Nothing loads them from there: copy a model to the desktop's SSD to run it. `/mnt/tank` isn't in the VM backup. Until the storage move, the four newest repos sit in `/srv/steam/models-staging`.
+
 ## Stirling-PDF memory
 
 1 GiB container limit, default Java heap (~256 MiB), heap dumps turned off (`JAVA_CUSTOM_OPTS=-XX:-HeapDumpOnOutOfMemoryError`). History: [incident log](../runbooks/incident-log.md).
