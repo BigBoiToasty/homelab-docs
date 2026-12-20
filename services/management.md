@@ -61,7 +61,7 @@ Two sources post to Discord `#homelab`. They use the normal internet connection,
 - A container unhealthy, restarting, or stopped. Gluetun gets its own message ("Mullvad probably expired"). While a Wolf app runs, the containers `game-mode` stops are skipped (read from its `APPS=` line); `verify-homelab.sh` uses the same rule.
 - Any failed systemd unit.
 - The weekly VM backup integrity check (`backup-verify-weekly.timer`, Sun 07:00, via the host's read-only `verify-backup`) failed, or hasn't run for 8 days (since 2026-12-17).
-- A ZFS pool on the Proxmox host not `online`, read from Prometheus (`node_zfs_zpool_state`, job `pve-host`), or no pool data at all (since 2026-12-17).
+- A ZFS pool on the Proxmox host that isn't `ONLINE`, is rebuilding, has read/write/checksum errors or damaged files (from `ssh pve-ro zpool-status`), and any disk with unreadable sectors (SMART, from Prometheus). It says "healthy again" only when none of those are left; if the data can't be read, open problems stay open (since 2026-12-19). `homelab-alerts.py --self-test` checks these rules.
 - Uptime Kuma's monitors are also scraped by Prometheus (job `uptime-kuma`, API key in `secrets/kuma-metrics-key`, mounted read-only) and drawn on the Services dashboard: app status timeline, response times, soonest certificate expiry.
 - Backups: no new Terraria tar or app dump in 26 h; the Immich photo copy log not reporting `OK`.
 - The wildcard certificate: file or renewal config missing, expiring within 20 days, or nginx serving a different certificate than the file on disk (since 2026-12-10).

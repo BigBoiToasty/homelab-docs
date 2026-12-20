@@ -66,6 +66,8 @@ if want containers; then
   if docker ps --format '{{.Image}}' | grep -E '^ghcr\.io/games-on-whales/' | grep -qvE '^ghcr\.io/games-on-whales/(wolf|wolf-ui):'; then
     s="$s|$(sed -n 's/^APPS=(\(.*\)).*/\1/p' /usr/local/bin/game-mode | tr ' ' '|')"
   fi
+  # Wolf's session containers (name ends in _<client id>) are left behind when a reboot stops them (exit 143); other exit codes still fail
+  s="$s|$(docker ps -a --filter exited=143 --format '{{.Names}}' | grep -E '^Wolf[A-Za-z-]*_[0-9]+$' | paste -sd'|')"
   # "none found" only means something if docker actually answered
   check "docker answers (>= 20 running)"       '^ok [0-9]+$' "n=\$(docker ps -q | grep -cE '^[0-9a-f]{12}\$'); [ \$n -ge 20 ] && echo ok \$n || echo only \$n"
   D="docker info --format '{{.ServerVersion}}' | grep -qE '^[0-9]' || { echo docker-not-answering; exit; };"
