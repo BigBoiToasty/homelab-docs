@@ -9,3 +9,4 @@ audit.md
 audit-*.md
 *.audit.md
 audits/
+__pycache__/
