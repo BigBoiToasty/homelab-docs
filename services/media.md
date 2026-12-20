@@ -15,8 +15,9 @@
 | prowlarr | `lscr.io/linuxserver/prowlarr:latest` | 9696 | none | `/docker/media/config/prowlarr` | Indexer hub for the others |
 | kavita | `jvmilazz0/kavita:latest` | 5000 | none | `/docker/media/config/kavita`, `/mnt/tank/media/books` | Book/comic reader; healthy |
 | lazylibrarian | `lscr.io/linuxserver/lazylibrarian:latest` | 5299 | none | `/docker/media/config/lazylibrarian`, `/mnt/tank/media/{downloads,books}` | Calibre mod installed |
+| seerr | `ghcr.io/seerr-team/seerr:latest` | `172.17.0.1:5055` (nginx only) | 1 GB | `/docker/media/config/seerr` (owned by uid 1000) | Movie and TV requests at `https://requests.example.com` (Jellyseerr's new name). Added 2026-12-20; first-time setup still to do |
 
-**Who can reach it:** LAN and tailnet only (by `http://<server>:<port>`). None of these have a domain name or tunnel.
+**Who can reach it:** LAN and tailnet only (by `http://<server>:<port>`). Jellyfin, Kavita and Seerr also have tailnet-only names through nginx (`media.`, `books.`, `requests.`); Seerr is reachable only that way. None use a tunnel.
 
 ## How the VPN kill switch works
 

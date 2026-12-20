@@ -37,6 +37,7 @@ flowchart LR
 | `mush.conf` | `mush.example.com` | 443, 80→301 | `host.docker.internal:8085` | unused: Mush's DNS points at the tunnel; safe to delete |
 | `n8n.conf` | `n8n.example.com` | 443, 80→301 | `172.17.0.1:5678` | 200 |
 | `pdf.conf` | `pdf.example.com` | 443, 80→301 | `host.docker.internal:8081` | 200 |
+| `requests.conf` | `requests.example.com` | 443, 80→301 | `host.docker.internal:5055` (Seerr) | 200 (DNS record still to add) |
 | (private app) | private | 443, 80→301 | `172.17.0.1:8790` (30 MB uploads, 300 s timeout) | 200 |
 | `media.conf` | `media.example.com` | 443, 80→301 | `host.docker.internal:8096` (Jellyfin) | 302 to its web app |
 | `monitor.conf` | `monitor.example.com` (DNS A record to the VM's tailnet IP) | 443, 80→301 | `/` static page from `www/monitor` (nginx-proxy mounts `./www` read-only); `/grafana/` → `172.17.0.1:3005` with websocket upgrade | 200 |
@@ -183,6 +184,7 @@ Host nginx no longer listens; :80/:443 belong to the `nginx-proxy` container (be
 | 3002 | 3000 | `127.0.0.1` | supabase-studio | supabase | Studio UI (loopback only) |
 | 3005 | 3000 | `0.0.0.0` | grafana | management | Dashboards |
 | 5000 | 5000 | `0.0.0.0` | kavita | media | Book/comic reader |
+| 5055 | 5055 | `172.17.0.1` | seerr | media | Movie and TV requests (nginx-fronted, docker0 only) |
 | 5299 | 5299 | `0.0.0.0` | lazylibrarian | media | Book automation |
 | 5432 | 5432 | `127.0.0.1` | supabase-pooler | supabase | Postgres session mode (Supavisor) |
 | 5678 | 5678 | `172.17.0.1` | n8n | ai-tools | Automation (nginx-fronted, docker0 only since 2026-11-03) |

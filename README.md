@@ -22,7 +22,7 @@
 | Area | Apps | Details |
 |---|---|---|
 | Photos | Immich | [services/immich.md](services/immich.md) |
-| Media & books | Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent (through a VPN), Kavita, LazyLibrarian | [services/media.md](services/media.md) |
+| Media & books | Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent (through a VPN), Kavita, LazyLibrarian, Seerr | [services/media.md](services/media.md) |
 | Games | Minecraft (Paper), Terraria, Playit tunnels | [services/gaming.md](services/gaming.md) |
 | Game streaming | Wolf (Steam and other apps) to Moonlight; Samba shares | [services/game-streaming.md](services/game-streaming.md) |
 | AI & automation | n8n, Ollama (LLM), Stirling-PDF | [services/ai-tools.md](services/ai-tools.md) |
