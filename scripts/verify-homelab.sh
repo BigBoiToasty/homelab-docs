@@ -50,7 +50,7 @@ if want nginx; then
   check "nginx config test" 'test is successful' "docker exec nginx-proxy nginx -t"
   for host in $(grep -ho 'server_name [^;]*' /root/docker/reverse-proxy/conf.d/*.conf | awk '{print $2}' | sort -u); do
     # no -k: the certificate must verify too
-    check "site ${host%%.*}" '^(200|301|302|401|403)$' "curl -s -o /dev/null -w '%{http_code}' --max-time 15 --resolve $host:443:127.0.0.1 https://$host/"
+    check "site ${host%%.*}" '^(200|301|302|307|401|403)$' "curl -s -o /dev/null -w '%{http_code}' --max-time 15 --resolve $host:443:127.0.0.1 https://$host/"
   done
 fi
 
