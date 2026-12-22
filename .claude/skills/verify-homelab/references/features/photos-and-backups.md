@@ -6,8 +6,8 @@
 
 **Prove it works:**
 - `verify-homelab.sh photos backups`.
-- Proxmox backup: **can't be checked from the VM** (no SSH to the host). Owner: Proxmox UI → Datacenter → Backup / the node's task log shows last night's job OK.
-- A backup only counts once it has been **restored** somewhere. The VM restore test is still open on the roadmap.
+- Proxmox backup: `ssh pve-ro backups` (read-only key) lists the backups on the host; last night's must be there. `backup-verify-weekly.timer` checks the integrity of a recent one every Sunday (result in `/var/lib/homelab-alerts/backup-verify.json`).
+- A backup only counts once it has been **restored** somewhere. The last VM restore test passed on 2026-12-17; repeat it quarterly (`runbooks/disaster-recovery.md` §5.2).
 
 **What usually lies:**
 - **A fresh file isn't a good backup.** A dump can be written and be empty or truncated. When it matters, open it (`zcat … | head`, `sqlite3 … 'pragma integrity_check'`).
