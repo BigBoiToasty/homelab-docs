@@ -36,6 +36,7 @@ grep -h 'Finished Backup\|ERROR' /hddpool/backups/dump/vzdump-qemu-100-*.log | t
 | every 5 min | VM (root cron) | Portfolio: pull from GitHub and rebuild if `main` changed ([web-apps](../services/web-apps.md#updating)) |
 | every 5 min | VM (root cron) | Mush: `mush-update.sh` pulls, tests, builds and swaps if `main` changed ([web-apps](../services/web-apps.md)) |
 | every 5 min | VM (root cron) | `tailscale-watchdog.sh` |
+| hourly at :02 | VM (root cron) | `power-history.py`: saves each day's power use and cost for good ([management](../services/management.md#homelab-monitor-httpsmonitorexamplecom)) |
 | every 5 min | VM (`homelab-alerts.timer`) | Server-health checks → Discord `#homelab` ([management](../services/management.md#monitoring-and-alerts)) |
 | 06:30, 12:00 | VM (systemd timers) | Private app timers |
 
