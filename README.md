@@ -1,11 +1,12 @@
 # Homelab
 
-**Last updated:** 2026-11-23
+**Last updated:** 2026-12-21
 
 **What changed:**
-- New: [game streaming](services/game-streaming.md) (Wolf + Moonlight) from the RTX, with its own games disk and automatic game mode.
-- New: Samba file shares `games` and `transfer` ([services](services/README.md#file-sharing-samba)).
-- Host NIC offloads turned off after a network freeze ([incident log](runbooks/incident-log.md)).
+- New: Seerr for movie and TV requests ([media](services/media.md)).
+- VM backups: first restore test passed, and a weekly integrity check now alerts on failure ([disaster recovery](runbooks/disaster-recovery.md)).
+- A disk in `hddpool` is failing; the plan to retire it is on the [roadmap](roadmap/ROADMAP.md).
+- The monitor page shows power use and running cost ([management](services/management.md)).
 
 ## Where to find what
 

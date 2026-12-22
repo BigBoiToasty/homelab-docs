@@ -72,5 +72,5 @@ Two sources post to Discord `#homelab`. They use the normal internet connection,
 **Gaps:**
 
 - **The server going down entirely is not detected:** a power cut, an internet outage or a frozen VM silences both. That would need an outside check (e.g. Healthchecks.io).
-- **Proxmox host:** its own 05:00 backup isn't checked; the VM can't see it.
+- **Proxmox host:** a missed 05:00 backup raises no alert of its own. `ssh pve-ro backups` lists the backups, and the weekly integrity check does alert if it fails or stops running ([disaster recovery](../runbooks/disaster-recovery.md#52-validation-procedures-run-quarterly-record-results)).
 - **Per-container metrics:** add cAdvisor, so you can see which container is eating RAM.
